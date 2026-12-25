@@ -33,6 +33,8 @@ export type {
 export type {
     FormatBound,
     FormatLimit,
+    ListProductOptionsInput,
+    ListProductsInput,
     ProductOption,
     ServiceOption,
     Advice,

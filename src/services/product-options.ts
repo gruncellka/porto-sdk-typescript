@@ -48,13 +48,10 @@ export function listProductOptions(
     resolver: PortoResolver,
     input: ListProductOptionsInput,
 ): ProductOption[] {
-    return resolver.using(input.asOf, () => listProductOptionsAt(resolver, input));
+    return resolver.using(input.asOf, () => optionsAt(resolver, input));
 }
 
-function listProductOptionsAt(
-    resolver: PortoResolver,
-    input: ListProductOptionsInput,
-): ProductOption[] {
+function optionsAt(resolver: PortoResolver, input: ListProductOptionsInput): ProductOption[] {
     const zone = resolver.resolveZone(input.countryCode.trim().toUpperCase());
     const weightTierId = resolver.weightTierResolver.resolve(input.weight);
     if (!weightTierId) return [];
@@ -103,13 +100,10 @@ export function listProviderProducts(
     resolver: PortoResolver,
     input: ListProductsInput = {},
 ): ProductOption[] {
-    return resolver.using(input.asOf, () => listProviderProductsAt(resolver, input));
+    return resolver.using(input.asOf, () => productsAt(resolver, input));
 }
 
-function listProviderProductsAt(
-    resolver: PortoResolver,
-    input: ListProductsInput,
-): ProductOption[] {
+function productsAt(resolver: PortoResolver, input: ListProductsInput): ProductOption[] {
     const zone = input.countryCode
         ? resolver.resolveZone(input.countryCode.trim().toUpperCase())
         : null;
@@ -151,10 +145,10 @@ export function estimateForProduct(
     resolver: PortoResolver,
     input: EstimateForProductInput,
 ): Estimate {
-    return resolver.using(input.asOf, () => estimateForProductAt(resolver, input));
+    return resolver.using(input.asOf, () => estimateAt(resolver, input));
 }
 
-function estimateForProductAt(resolver: PortoResolver, input: EstimateForProductInput): Estimate {
+function estimateAt(resolver: PortoResolver, input: EstimateForProductInput): Estimate {
     const zone = resolver.resolveZone(input.countryCode.trim().toUpperCase());
     const weightTierId = resolver.weightTierResolver.resolve(input.weight);
     if (!weightTierId) {

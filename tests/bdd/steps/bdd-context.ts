@@ -12,7 +12,10 @@ export interface BddContext {
     destinationCountry?: string;
     destinationRegion?: string;
     letterWeight?: number;
+    dimensions?: { length: number; width: number; height: number; thickness?: number };
     asOf?: Date;
+    catalogProducts?: ProductOption[];
+    match?: { kind: string; envelopeId?: string };
     providerDate?: string;
     serviceFrom?: string;
     serviceTo?: string;

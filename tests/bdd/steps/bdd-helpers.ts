@@ -77,6 +77,7 @@ export function resolveInputFromContext(
         services?: ServiceKind[];
         serviceIds?: string[];
         indemnityTier?: string;
+        dimensions?: BddContext["dimensions"];
         asOf?: Date;
     } = {},
 ) {
@@ -95,6 +96,7 @@ export function resolveInputFromContext(
         serviceIds: serviceIds?.length ? serviceIds : undefined,
         asOf: overrides.asOf ?? context.asOf,
         indemnityTier: overrides.indemnityTier,
+        dimensions: overrides.dimensions ?? context.dimensions,
     };
 }
 

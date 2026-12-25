@@ -265,6 +265,7 @@ export class PortoDataLoader {
                 `providers/${this.providerId}/marks.json`,
                 `providers/${this.providerId}/features.json`,
                 `providers/${this.providerId}/services.json`,
+                `providers/${this.providerId}/rules.json`,
             ];
             for (const relativePath of relaxedFiles) {
                 const fileName = relativePath.split("/").pop()!;

@@ -91,6 +91,32 @@ describe("dated format catalog", () => {
         }
     });
 
+    it("attaches the Swiss thickness surcharge only while the rule is live", async () => {
+        const client = new PortoClient({
+            data: resolvePortoDataPathForTests(),
+            providers: { swisspost: {} },
+        });
+        const bound = client.provider("swisspost");
+        const dimensions = { length: 220, width: 110, height: 25, thickness: 25 };
+        const before = await bound.resolve({
+            countryCode: "CH",
+            weight: 20,
+            productId: "a_post_standardbrief",
+            dimensions,
+            asOf: new Date("2026-06-01T12:00:00Z"),
+        });
+        expect(before.serviceIds).toContain("zuschlag_dicke");
+        await expect(
+            bound.resolve({
+                countryCode: "CH",
+                weight: 20,
+                productId: "a_post_standardbrief",
+                dimensions,
+                asOf: new Date("2027-01-01T12:00:00Z"),
+            }),
+        ).rejects.toBeTruthy();
+    });
+
     it("picks dated international wire codes", () => {
         const loader = new PortoDataLoader(resolvePortoDataPathForTests(), {
             provider: "deutschepost",
