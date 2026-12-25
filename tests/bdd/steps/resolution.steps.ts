@@ -154,10 +154,6 @@ Then("the resolved Porto should not include service id {string}", (serviceId: st
     expect(context.porto?.serviceIds).not.toContain(serviceId);
 });
 
-Then("the resolved Porto should have format thickness max {int}", (maximum: number) => {
-    expect(context.porto?.format?.thickness?.max).toBe(maximum);
-});
-
 Then("the resolved Porto should include feature kind {string}", (featureKind: string) => {
     const kinds = new Set(
         ((context.porto?.features as Array<{ kind?: string }>) ?? []).map((row) => row.kind),

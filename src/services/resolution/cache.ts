@@ -51,7 +51,7 @@ export class ResolutionCache {
         const kinds = sortedCsv(request.services);
         const pins = sortedCsv(request.serviceIds);
         const dims = request.dimensions
-            ? `${request.dimensions.length}x${request.dimensions.width}x${request.dimensions.height}x${request.dimensions.thickness ?? ""}`
+            ? `${request.dimensions.length}x${request.dimensions.width}x${request.dimensions.height}`
             : "";
         return `resolve:${providerId}:${request.countryCode}:${request.weight}:${productId}:${envelope}:${dims}:${preference}:${indemnity}:${kinds}:${pins}`;
     }

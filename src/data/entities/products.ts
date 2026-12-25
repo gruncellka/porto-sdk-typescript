@@ -23,18 +23,6 @@ export interface ProductIndemnity {
     max_amount: number;
 }
 
-export interface FormatBound {
-    min?: number;
-    max?: number;
-}
-
-export interface FormatPeriod {
-    zones: string[];
-    effective_from: string | null;
-    effective_to: string | null;
-    thickness?: FormatBound;
-}
-
 export interface PortoProduct {
     id: string;
     name: string;
@@ -51,7 +39,6 @@ export interface PortoProduct {
     included_features: string[];
     indemnity?: ProductIndemnity;
     requires: Requirement[];
-    format: FormatPeriod[];
 }
 
 function parseSpan(raw: unknown): DeliveryEntry["span"] {
@@ -77,27 +64,6 @@ function parseDelivery(raw: unknown): DeliveryEntry[] {
             days_max: Number(row.days_max),
             days_min: row.days_min != null ? Number(row.days_min) : undefined,
             weekdays: parseWeekdays(row.weekdays),
-        }));
-}
-
-function parseBound(raw: unknown): FormatBound | undefined {
-    if (!raw || typeof raw !== "object") return undefined;
-    const row = raw as Record<string, unknown>;
-    const bound: FormatBound = {};
-    if (row.min != null) bound.min = Number(row.min);
-    if (row.max != null) bound.max = Number(row.max);
-    return bound.min == null && bound.max == null ? undefined : bound;
-}
-
-function parseFormat(raw: unknown): FormatPeriod[] {
-    if (!Array.isArray(raw)) return [];
-    return raw
-        .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
-        .map((row) => ({
-            zones: [...((row.zones as string[]) ?? [])],
-            effective_from: (row.effective_from as string | null) ?? null,
-            effective_to: (row.effective_to as string | null) ?? null,
-            thickness: parseBound(row.thickness),
         }));
 }
 
@@ -134,7 +100,6 @@ export class ProductsLoader extends BaseEntityLoader {
                 included_features: [...(p.included_features ?? [])],
                 indemnity: parseIndemnity(p.indemnity),
                 requires: parseRequiresList(p.requires, "products.requires"),
-                format: parseFormat(p.format),
             });
         }
     }

@@ -31,8 +31,6 @@ export type {
     MarkOutputMime,
 } from "./execution/index";
 export type {
-    FormatBound,
-    FormatLimit,
     ListProductOptionsInput,
     ListProductsInput,
     ProductOption,

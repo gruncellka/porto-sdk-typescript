@@ -17,7 +17,6 @@ describe("PortoDataRegistry", () => {
         expect(registry.loader.priceDate()).toBe("2026-12-31");
         registry.loader.providerDate = null;
         expect(registry.loader.priceDate()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        expect(registry.loader.getRules()).toEqual(expect.any(Array));
     });
 
     it("reuses an embedded loader for a second provider lookup", () => {

@@ -27,8 +27,8 @@ describe("ServicesLoader dates", () => {
         loader.load({
             services: [
                 {
-                    id: "zuschlag_dicke",
-                    kind: "thickness",
+                    id: "einschreiben_einwurf",
+                    kind: "registered",
                     effective_from: start,
                     effective_to: next,
                     product_ids: ["standardbrief"],
@@ -36,8 +36,8 @@ describe("ServicesLoader dates", () => {
                 },
             ],
         });
-        expect(loader.getService("zuschlag_dicke")?.effective_from).toBe(start);
-        expect(loader.getService("zuschlag_dicke")?.effective_to).toBe(next);
+        expect(loader.getService("einschreiben_einwurf")?.effective_from).toBe(start);
+        expect(loader.getService("einschreiben_einwurf")?.effective_to).toBe(next);
         expect(loader.getServicesForProduct("maxibrief")).toHaveLength(0);
         expect(loader.getServicesForZone("world")).toHaveLength(0);
     });

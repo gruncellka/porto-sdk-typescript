@@ -15,7 +15,6 @@ import { raiseDataNotFound } from "../../errors/domains/data.js";
 import type { ServiceKind } from "../../kinds.js";
 import { kindsForServices } from "../feature-kinds.js";
 import type { ServiceOption } from "../product-option-types.js";
-import { pickFormat } from "./format.js";
 import { ServiceResolver } from "./service-resolver.js";
 
 export class PortoCatalog {
@@ -41,15 +40,12 @@ export class PortoCatalog {
         if (!product) {
             raiseDataNotFound(`Product not found: ${productId}`, { entityId: productId });
         }
-        const on = this.loader.priceDate();
-        const period = zoneId ? pickFormat(product, zoneId, on) : null;
         const maxWeight = this.liveMaxWeight(product, zoneId);
         return {
             product_id: product.id,
             allowed_envelope_ids: [...product.envelope_ids],
             min_weight: 0,
             max_weight: maxWeight,
-            format: period,
         };
     }
 

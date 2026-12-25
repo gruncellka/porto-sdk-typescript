@@ -19,15 +19,6 @@ export interface ServiceOption {
     featureKinds: FeatureKind[];
 }
 
-export interface FormatBound {
-    min?: number | null;
-    max?: number | null;
-}
-
-export interface FormatLimit {
-    thickness?: FormatBound | null;
-}
-
 export interface ProductOption {
     id: string;
     providerId: string;
@@ -36,7 +27,6 @@ export interface ProductOption {
     markType: MarkType | null;
     tracking: TrackingMode | null;
     maxWeight?: number | null;
-    format?: FormatLimit | null;
     indemnity?: ProductIndemnityOption | null;
     amount?: number | null;
     currency: string;

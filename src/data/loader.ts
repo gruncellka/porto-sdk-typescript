@@ -32,7 +32,6 @@ import {
 } from "./entities/marks";
 import { type PortoProduct, ProductsLoader } from "./entities/products";
 import { type PortoProvider, ProvidersLoader } from "./entities/providers";
-import { RulesLoader } from "./entities/rules";
 import type { Service } from "./entities/services";
 import { type PortoWeightTier, WeightTiersLoader } from "./entities/weight-tiers";
 import { type PortoZone, ZonesLoader } from "./entities/zones";
@@ -162,7 +161,6 @@ export class PortoDataLoader {
     private providersLoader: ProvidersLoader;
     private marketsLoader: MarketsLoader;
     private jurisdictionsLoader: JurisdictionsLoader;
-    private rulesLoader: RulesLoader;
 
     constructor(dataPath: string, options: PortoDataLoaderOptions = {}) {
         this.dataPath = dataPath;
@@ -188,7 +186,6 @@ export class PortoDataLoader {
         this.providersLoader = new ProvidersLoader(dataPath, checksumMap);
         this.marketsLoader = new MarketsLoader(dataPath, checksumMap);
         this.jurisdictionsLoader = new JurisdictionsLoader(dataPath, checksumMap);
-        this.rulesLoader = new RulesLoader(dataPath, checksumMap);
 
         this.fileTypeRegistry = new FileTypeRegistry({
             loadProducts: (data) => this.productsLoader.load(data),
@@ -219,7 +216,6 @@ export class PortoDataLoader {
             loadProviders: (data) => this.providersLoader.load(data),
             loadMarkets: (data) => this.marketsLoader.load(data),
             loadJurisdictions: (data) => this.jurisdictionsLoader.load(data),
-            loadRules: (data) => this.rulesLoader.load(data),
         });
 
         if (options.embeddedFiles && Object.keys(options.embeddedFiles).length > 0) {
@@ -265,7 +261,6 @@ export class PortoDataLoader {
                 `providers/${this.providerId}/marks.json`,
                 `providers/${this.providerId}/features.json`,
                 `providers/${this.providerId}/services.json`,
-                `providers/${this.providerId}/rules.json`,
             ];
             for (const relativePath of relaxedFiles) {
                 const fileName = relativePath.split("/").pop()!;
@@ -511,10 +506,6 @@ export class PortoDataLoader {
 
     getService(serviceId: string): Service | null {
         return this.servicesLoader.getService(serviceId);
-    }
-
-    getRules(): Record<string, unknown>[] {
-        return this.rulesLoader.getRules();
     }
 
     getAllFeatures(): Feature[] {

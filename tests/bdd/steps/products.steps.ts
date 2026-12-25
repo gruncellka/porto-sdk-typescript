@@ -114,23 +114,6 @@ Then("catalog products should not include {string}", (productId: string) => {
     expect(catalogById(productId)).toBeUndefined();
 });
 
-Then(
-    "catalog product {string} should have format thickness max {int}",
-    (productId: string, maximum: number) => {
-        const row = catalogById(productId);
-        expect(row?.format?.thickness?.max).toBe(maximum);
-    },
-);
-
 When("I match envelope {string} to product {string}", (envelopeId: string, productId: string) => {
     context.match = context.client!.envelopes.match(envelopeId, productId);
-});
-
-Given("the letter thickness is {int} mm", (thickness: number) => {
-    context.dimensions = {
-        length: 220,
-        width: 110,
-        height: thickness,
-        thickness,
-    };
 });
