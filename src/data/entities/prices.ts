@@ -136,7 +136,7 @@ export class PricesLoader extends BaseEntityLoader {
                 : undefined
             : this.servicePrices.get(this.servicePriceKey(serviceId, null));
         if (!periods) return null;
-        if (!on) return periods[0]?.amount ?? null;
+        if (!on) return periods[0].amount;
         const chosen = pick(periods, on);
         return chosen ? chosen.amount : null;
     }
