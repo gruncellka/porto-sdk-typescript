@@ -8,6 +8,7 @@ import { PortoError, PortoErrorCode } from "../../errors.js";
 import type { ServiceKind } from "../../kinds.js";
 import { type DeliveryPreference, DeliveryResolver } from "./delivery-resolver.js";
 import { resolutionFingerprint } from "./fingerprint.js";
+import { contains } from "./period.js";
 import {
     bindRequestedServices,
     productMatchesUnmatchedKind,
@@ -51,7 +52,18 @@ export class ProductResolver {
             const candidates: PortoProduct[] = [];
             for (const productId of index.candidates(zoneId, weightTierId)) {
                 const product = this.loader.getProduct(productId);
-                if (product && envelopeMatches(product, envelopeId)) candidates.push(product);
+                if (
+                    product &&
+                    envelopeMatches(product, envelopeId) &&
+                    contains(
+                        this.loader.providerDate,
+                        product.effective_from,
+                        product.effective_to,
+                    ) &&
+                    this.priced(product.id, zoneId, weightTierId)
+                ) {
+                    candidates.push(product);
+                }
             }
             return candidates;
         }
@@ -60,11 +72,20 @@ export class ProductResolver {
         for (const product of this.loader.getAllProducts()) {
             if (!this.isResolvableProduct(product)) continue;
             if (!envelopeMatches(product, envelopeId)) continue;
-            if (this.isValidCombination(product.id, zoneId, weightTierId)) {
+            if (!contains(this.loader.providerDate, product.effective_from, product.effective_to))
+                continue;
+            if (
+                this.isValidCombination(product.id, zoneId, weightTierId) &&
+                this.priced(product.id, zoneId, weightTierId)
+            ) {
                 candidates.push(product);
             }
         }
         return candidates;
+    }
+
+    private priced(productId: string, zoneId: string, weightTierId: string): boolean {
+        return this.loader.getPriceByProductZoneWeightTier(productId, zoneId, weightTierId) != null;
     }
 
     resolve(input: ResolvedInput): PortoProduct | undefined {

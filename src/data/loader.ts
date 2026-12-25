@@ -125,6 +125,7 @@ export interface PortoDataLoaderOptions {
 }
 
 import { normalizeProviderId } from "../config.js";
+import { providerDate } from "../services/resolution/period.js";
 
 const DEFAULT_PROVIDER = "deutschepost";
 
@@ -134,6 +135,7 @@ export class PortoDataLoader {
 
     readonly providerId: string;
     readonly dataPath: string;
+    providerDate: string | null = null;
     resolutionGraph!: ResolutionGraph;
     resolutionIndex?: ResolutionIndex;
 
@@ -424,11 +426,19 @@ export class PortoDataLoader {
         zoneId: string,
         weightTierId: string,
     ): PortoPricing | null {
-        return this.pricesLoader.getPricing(productId, zoneId, weightTierId);
+        return this.pricesLoader.getPricing(productId, zoneId, weightTierId, this.priceDate());
     }
 
     getServicePrice(serviceId: string, zoneId?: string | null): number | null {
-        return this.pricesLoader.getServicePrice(serviceId, zoneId);
+        return this.pricesLoader.getServicePrice(serviceId, zoneId, this.priceDate());
+    }
+
+    /** The provider date for a price read. An unset date means now. */
+    priceDate(): string {
+        if (this.providerDate) return this.providerDate;
+        const provider = this.getProvider(this.providerId);
+        const zone = this.getTimezoneForCountry(provider?.country ?? "") || "UTC";
+        return providerDate(new Date(), zone);
     }
 
     providerJurisdictionTokens(providerId?: string): Set<string> {

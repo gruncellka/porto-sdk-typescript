@@ -78,6 +78,12 @@ export const BDD_BATCHES: readonly BddBatch[] = [
         featureGlob: "core/resolution.feature",
     },
     {
+        id: "core-clock",
+        label: "Core · provider dates",
+        group: "core",
+        featureGlob: "core/clock.feature",
+    },
+    {
         id: "core-restrictions",
         label: "Core · restrictions",
         group: "core",

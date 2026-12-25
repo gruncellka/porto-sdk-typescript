@@ -4,6 +4,7 @@
  * Handles loading and querying prices entity.
  */
 
+import { type Period, pick } from "../../services/resolution/period.js";
 import { BaseEntityLoader, type EntityData } from "./base";
 
 export interface PortoPricing {
@@ -15,11 +16,12 @@ export interface PortoPricing {
     currency: string | null;
     effective_from: string | null;
     effective_to: string | null;
+    periods: Period[];
 }
 
 export class PricesLoader extends BaseEntityLoader {
     private prices: PortoPricing[] = [];
-    private servicePrices: Map<string, number> = new Map();
+    private servicePrices: Map<string, Period[]> = new Map();
     private zonedServiceIds = new Set<string>();
 
     private servicePriceKey(serviceId: string, zoneId: string | null): string {
@@ -30,10 +32,8 @@ export class PricesLoader extends BaseEntityLoader {
         const serviceId = sp.service_id as string | undefined;
         const priceEntries = (sp.price as Array<Record<string, unknown>>) ?? [];
         if (!serviceId || priceEntries.length === 0) return;
-        const first = priceEntries[0];
-        const amount = typeof first.amount === "number" ? first.amount : Number(first.price || 0);
         const zone = typeof sp.zone === "string" && sp.zone ? sp.zone : null;
-        this.servicePrices.set(this.servicePriceKey(serviceId, zone), amount);
+        this.servicePrices.set(this.servicePriceKey(serviceId, zone), readPeriods(priceEntries));
         if (zone) this.zonedServiceIds.add(serviceId);
     }
 
@@ -53,14 +53,8 @@ export class PricesLoader extends BaseEntityLoader {
         this.prices = [];
 
         for (const pp of productPricesData) {
-            const priceEntries = pp.price || [];
-            const currentPrice = priceEntries[0] || { amount: 0, price: 0 };
-            const effectiveFrom = currentPrice.effective_from;
-            const effectiveTo = currentPrice.effective_to;
-            const amount =
-                typeof currentPrice.amount === "number"
-                    ? currentPrice.amount
-                    : Number(currentPrice.price || 0);
+            const periods = readPeriods(pp.price || []);
+            const first = periods[0] ?? { amount: 0, effective_from: null, effective_to: null };
             const rowCurrency =
                 typeof pp.currency === "string" && pp.currency.trim()
                     ? String(pp.currency).trim().toUpperCase()
@@ -70,10 +64,11 @@ export class PricesLoader extends BaseEntityLoader {
                 product_id: pp.product_id,
                 zone: pp.zone,
                 weight_tier: pp.weight_tier,
-                price: amount,
+                price: first.amount,
                 currency: rowCurrency ?? fileCurrency,
-                effective_from: effectiveFrom != null ? String(effectiveFrom) : null,
-                effective_to: effectiveTo != null ? String(effectiveTo) : null,
+                effective_from: first.effective_from,
+                effective_to: first.effective_to,
+                periods,
             });
         }
 
@@ -96,13 +91,27 @@ export class PricesLoader extends BaseEntityLoader {
      *
      * Returns the current active price.
      */
-    getPricing(productId: string, zoneId: string, weightTier: string): PortoPricing | null {
-        return (
+    getPricing(
+        productId: string,
+        zoneId: string,
+        weightTier: string,
+        on?: string | null,
+    ): PortoPricing | null {
+        const found =
             this.prices.find(
                 (p) =>
                     p.product_id === productId && p.zone === zoneId && p.weight_tier === weightTier,
-            ) || null
-        );
+            ) || null;
+        if (!found) return null;
+        const chosen = pick(found.periods, on);
+        if (!chosen) return null;
+        if (!on) return found;
+        return {
+            ...found,
+            price: chosen.amount,
+            effective_from: chosen.effective_from,
+            effective_to: chosen.effective_to,
+        };
     }
 
     getPricesForProduct(productId: string): PortoPricing[] {
@@ -120,14 +129,14 @@ export class PricesLoader extends BaseEntityLoader {
      * Zoned rows require zoneId. Unzoned rows apply regardless of zone.
      * Returns amount in cents, or null if not found.
      */
-    getServicePrice(serviceId: string, zoneId?: string | null): number | null {
-        if (this.zonedServiceIds.has(serviceId)) {
-            if (!zoneId) return null;
-            const v = this.servicePrices.get(this.servicePriceKey(serviceId, zoneId));
-            return v !== undefined ? v : null;
-        }
-        const v = this.servicePrices.get(this.servicePriceKey(serviceId, null));
-        return v !== undefined ? v : null;
+    getServicePrice(serviceId: string, zoneId?: string | null, on?: string | null): number | null {
+        const periods = this.zonedServiceIds.has(serviceId)
+            ? zoneId
+                ? this.servicePrices.get(this.servicePriceKey(serviceId, zoneId))
+                : undefined
+            : this.servicePrices.get(this.servicePriceKey(serviceId, null));
+        const chosen = periods ? pick(periods, on) : null;
+        return chosen ? chosen.amount : null;
     }
 
     loadServicePrices(data: EntityData): void {
@@ -135,4 +144,12 @@ export class PricesLoader extends BaseEntityLoader {
             this.ingestServicePriceRow(sp);
         }
     }
+}
+
+function readPeriods(entries: Array<Record<string, unknown>>): Period[] {
+    return entries.map((item) => ({
+        amount: typeof item.amount === "number" ? item.amount : Number(item.price || 0),
+        effective_from: item.effective_from != null ? String(item.effective_from) : null,
+        effective_to: item.effective_to != null ? String(item.effective_to) : null,
+    }));
 }

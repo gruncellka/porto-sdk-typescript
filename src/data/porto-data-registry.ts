@@ -124,6 +124,7 @@ export class PortoDataRegistry {
     private _dataPath = "";
     private _providerId = "";
     private _loader: PortoDataLoader | null = null;
+    private readonly _loaders = new Map<string, PortoDataLoader>();
 
     constructor(private readonly config: PortoConfig) {}
 
@@ -185,13 +186,23 @@ export class PortoDataRegistry {
         const embedded = this.config.embeddedFiles;
         if (embedded && Object.keys(embedded).length > 0) {
             const pid = validateProviderFromEmbedded(providerId, embedded);
-            return PortoDataLoader.fromEmbedded(embedded, { provider: pid });
+            if (pid === this.providerId) return this.loader;
+            const cached = this._loaders.get(pid);
+            if (cached) return cached;
+            const loader = PortoDataLoader.fromEmbedded(embedded, { provider: pid });
+            this._loaders.set(pid, loader);
+            return loader;
         }
         const pid = validateProvider(providerId, this.dataPath);
-        return new PortoDataLoader(this.dataPath, {
+        if (pid === this.providerId) return this.loader;
+        const cached = this._loaders.get(pid);
+        if (cached) return cached;
+        const loader = new PortoDataLoader(this.dataPath, {
             provider: pid,
             strictMode: this.config.strictDataValidation !== false,
             verifyChecksums: this.config.strictDataValidation !== false,
         });
+        this._loaders.set(pid, loader);
+        return loader;
     }
 }

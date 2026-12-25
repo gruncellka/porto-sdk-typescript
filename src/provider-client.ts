@@ -133,6 +133,7 @@ export class ProviderClient {
             deliveryPreference: input.deliveryPreference,
             indemnityTier: input.indemnityTier,
             dimensions: input.dimensions,
+            asOf: input.asOf,
         });
     }
 
@@ -145,6 +146,7 @@ export class ProviderClient {
             countryCode: input.countryCode,
             weight: input.weight,
             envelopeId: input.envelopeId,
+            asOf: input.asOf,
         });
     }
 

@@ -7,6 +7,7 @@ import type {
     ProductIndemnityOption,
     ProductOption,
 } from "./product-option-types.js";
+import { contains } from "./resolution/period.js";
 
 function productAllowedForEnvelope(
     allowedEnvelopeIds: string[],
@@ -44,6 +45,13 @@ export function listProductOptions(
     resolver: PortoResolver,
     input: ListProductOptionsInput,
 ): ProductOption[] {
+    return resolver.using(input.asOf, () => listProductOptionsAt(resolver, input));
+}
+
+function listProductOptionsAt(
+    resolver: PortoResolver,
+    input: ListProductOptionsInput,
+): ProductOption[] {
     const zone = resolver.resolveZone(input.countryCode.trim().toUpperCase());
     const weightTierId = resolver.weightTierResolver.resolve(input.weight);
     if (!weightTierId) return [];
@@ -57,8 +65,12 @@ export function listProductOptions(
         const allowed = (constraints.allowed_envelope_ids as string[]) ?? [];
         if (!productAllowedForEnvelope(allowed, input.envelopeId)) continue;
         if (!productResolver.isValidCombination(product.id, zone.id, weightTierId)) continue;
+        if (!contains(resolver.providerDate, product.effective_from, product.effective_to)) {
+            continue;
+        }
 
         const pricing = resolver.getPriceByProductZoneWeightTier(product.id, zone.id, weightTierId);
+        if (!pricing) continue;
         const facts = productResolver.candidateFacts(product, zone.id);
         const maxWeight = constraints.max_weight as number | null | undefined;
 
@@ -85,6 +97,10 @@ export function estimateForProduct(
     resolver: PortoResolver,
     input: EstimateForProductInput,
 ): Estimate {
+    return resolver.using(input.asOf, () => estimateForProductAt(resolver, input));
+}
+
+function estimateForProductAt(resolver: PortoResolver, input: EstimateForProductInput): Estimate {
     const zone = resolver.resolveZone(input.countryCode.trim().toUpperCase());
     const weightTierId = resolver.weightTierResolver.resolve(input.weight);
     if (!weightTierId) {

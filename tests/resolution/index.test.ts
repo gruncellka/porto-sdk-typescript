@@ -59,6 +59,7 @@ describe("Deutsche Post maxibrief disambiguation", () => {
         const resolved = await resolver.resolve({
             countryCode: "DE",
             weight: 501,
+            asOf: new Date("2026-12-31T12:00:00Z"),
         });
         expect(resolved.product.id).toBe("maxibrief");
         expect(resolved.zone.id).toBe("domestic");
@@ -70,6 +71,7 @@ describe("Deutsche Post maxibrief disambiguation", () => {
         const resolved = await resolver.resolve({
             countryCode: "FR",
             weight: 501,
+            asOf: new Date("2026-12-31T12:00:00Z"),
         });
         expect(resolved.product.id).toBe("maxibrief");
         expect(resolved.zone.id).toBe("zone_1_eu");
@@ -80,6 +82,7 @@ describe("Deutsche Post maxibrief disambiguation", () => {
         const resolved = await resolver.resolve({
             countryCode: "FR",
             weight: 1001,
+            asOf: new Date("2026-12-31T12:00:00Z"),
         });
         expect(resolved.product.id).toBe("maxibrief_ausland");
         expect(resolved.zone.id).toBe("zone_1_eu");

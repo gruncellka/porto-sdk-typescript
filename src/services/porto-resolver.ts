@@ -27,6 +27,7 @@ import { type Requirement, merge as mergeRequires, tokens as requireTokens } fro
 import { seconds } from "../time.js";
 import type { Dimensions } from "../types/index.js";
 import { kindsForServices } from "./feature-kinds.js";
+import { JurisdictionsService } from "./jurisdictions.js";
 import { resolveMarkProfileId } from "./mark-resolution.js";
 import type { ServiceOption } from "./product-option-types.js";
 import {
@@ -42,6 +43,7 @@ import {
     ZoneResolver,
     validateServiceSelection,
 } from "./resolution/index.js";
+import { contains, providerDate } from "./resolution/period.js";
 import type { PriceComponent } from "./resolution/quote.js";
 import { composeQuote } from "./resolution/quote.js";
 import type { Restrictions } from "./restrictions/index.js";
@@ -57,6 +59,7 @@ export interface ResolutionRequest {
     indemnityTier?: string;
     services?: ServiceKind[];
     serviceIds?: string[];
+    asOf?: Date;
 }
 
 interface ResolutionResult<T> {
@@ -119,6 +122,10 @@ export class PortoResolver {
         return this.context.providerId;
     }
 
+    get providerDate(): string | null {
+        return this.dataLoader.providerDate;
+    }
+
     constructor(
         private context: PostalResolutionContext,
         private validator: DomainIds,
@@ -141,19 +148,40 @@ export class PortoResolver {
     }
 
     async resolve(request: ResolutionRequest): Promise<Porto> {
-        const cacheKey = this.cache.generateKey(this.context.providerId, request);
-
-        const cached = this.cache.get<Porto>(cacheKey);
-        if (cached) {
-            return cached;
+        const zone = this.providerZone();
+        this.dataLoader.providerDate = providerDate(request.asOf ?? new Date(), zone);
+        try {
+            return await this.resolveAt(request);
+        } finally {
+            this.dataLoader.providerDate = null;
         }
+    }
 
+    using<T>(asOf: Date | undefined, body: () => T): T {
+        this.dataLoader.providerDate = providerDate(asOf ?? new Date(), this.providerZone());
+        try {
+            return body();
+        } finally {
+            this.dataLoader.providerDate = null;
+        }
+    }
+
+    private providerZone(): string {
+        const provider = this.dataLoader.getProvider(this.context.providerId);
+        return new JurisdictionsService(this.dataLoader).timezoneForCountry(
+            provider?.country ?? "",
+        );
+    }
+
+    private async resolveAt(request: ResolutionRequest): Promise<Porto> {
         const envelopeId = this.envelopeIdFromRequest(request);
 
         // 1. Country-level restriction facts — same payload as restrictions.check(country).
         // Region drill-down is only via restrictions.check(country, region).
+        const on = this.dataLoader.providerDate;
         const destinationRestrictions = forDestination(this.dataLoader, request.countryCode, null, {
             providerId: this.context.providerId,
+            asOf: on ? new Date(`${on}T12:00:00.000Z`) : undefined,
         });
 
         // 2. Zone resolution
@@ -203,7 +231,12 @@ export class PortoResolver {
         let mappedServiceIds: string[] = [];
         let selectedKinds: ServiceKind[] = [];
         if (request.productId) {
-            const explicit = this.dataLoader.getProduct(request.productId);
+            const loaded = this.dataLoader.getProduct(request.productId);
+            const explicit =
+                loaded &&
+                contains(this.dataLoader.providerDate, loaded.effective_from, loaded.effective_to)
+                    ? loaded
+                    : undefined;
             if (!explicit) {
                 raiseProductNotFound(
                     `Invalid productId=${request.productId} for zone=${zone.id}, weight_tier=${weightTierId}`,
@@ -391,8 +424,6 @@ export class PortoResolver {
             serviceIds: mappedServiceIds,
             featureKinds: kindsForServices(this.dataLoader, mappedServiceIds),
         };
-
-        this.cache.set(cacheKey, porto);
         return porto;
     }
 
