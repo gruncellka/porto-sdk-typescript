@@ -103,9 +103,9 @@ export class PricesLoader extends BaseEntityLoader {
                     p.product_id === productId && p.zone === zoneId && p.weight_tier === weightTier,
             ) || null;
         if (!found) return null;
+        if (!on) return found;
         const chosen = pick(found.periods, on);
         if (!chosen) return null;
-        if (!on) return found;
         return {
             ...found,
             price: chosen.amount,
@@ -135,7 +135,9 @@ export class PricesLoader extends BaseEntityLoader {
                 ? this.servicePrices.get(this.servicePriceKey(serviceId, zoneId))
                 : undefined
             : this.servicePrices.get(this.servicePriceKey(serviceId, null));
-        const chosen = periods ? pick(periods, on) : null;
+        if (!periods) return null;
+        if (!on) return periods[0]?.amount ?? null;
+        const chosen = pick(periods, on);
         return chosen ? chosen.amount : null;
     }
 
