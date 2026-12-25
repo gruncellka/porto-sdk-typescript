@@ -34,6 +34,7 @@ describe("ResolutionIndex", () => {
             provider: "deutschepost",
             ...testLoaderOptions,
         });
+        loader.providerDate = "2026-12-31";
         expect(loader.getServicePrice("einschreiben")).toBeNull();
         expect(loader.getServicePrice("einschreiben", "domestic")).toBe(265);
         expect(loader.getServicePrice("einschreiben", "world")).toBe(370);
@@ -44,6 +45,7 @@ describe("ResolutionIndex", () => {
 
     it("PortoResolver reads zoned einschreiben from catalog", () => {
         const resolver = deutschepostResolver();
+        resolver.dataLoader.providerDate = "2026-12-31";
         expect(resolver.getServicePrice("einschreiben")).toBeNull();
         expect(resolver.getServicePrice("einschreiben", "domestic")).toBe(265);
         expect(resolver.getServicePrice("einschreiben", "world")).toBe(370);

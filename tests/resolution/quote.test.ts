@@ -5,6 +5,8 @@ import { PortoError, PortoErrorCode } from "../../src/errors.js";
 import { composeQuote } from "../../src/services/resolution/quote.js";
 import { boundProvider } from "../support/bound-provider.js";
 
+const AS_OF = new Date("2026-12-31T12:00:00Z");
+
 describe("authoritative quote composition", () => {
     it("resolve amount includes bound service and matches price()", async () => {
         const client = new PortoClient();
@@ -15,6 +17,7 @@ describe("authoritative quote composition", () => {
             envelopeId: "DL",
             services: ["registered"],
             serviceIds: ["einschreiben"],
+            asOf: AS_OF,
         });
         expect(porto.product.id).toBe("standardbrief");
         const product = porto.components.find((row) => row.kind === "product");
@@ -30,6 +33,7 @@ describe("authoritative quote composition", () => {
             envelopeId: "DL",
             services: ["registered"],
             serviceIds: ["einschreiben"],
+            asOf: AS_OF,
         });
         expect(pricing.amount).toBe(porto.amount);
         expect(pricing.currency).toBe(porto.currency);
@@ -50,6 +54,7 @@ describe("authoritative quote composition", () => {
                 envelopeId: "DL",
                 services: ["registered"],
                 serviceIds: ["einschreiben"],
+                asOf: AS_OF,
             }),
         ).rejects.toMatchObject({
             code: PortoErrorCode.PORTO_PRICE_NOT_FOUND,
@@ -62,6 +67,7 @@ describe("authoritative quote composition", () => {
                 envelopeId: "DL",
                 services: ["registered"],
                 serviceIds: ["einschreiben"],
+                asOf: AS_OF,
             }),
         ).rejects.toBeInstanceOf(PortoError);
     });
@@ -76,6 +82,7 @@ describe("authoritative quote composition", () => {
             envelopeId: "DL",
             services: ["registered"],
             serviceIds: ["einschreiben"],
+            asOf: AS_OF,
         });
         expect(porto.components.find((row) => row.id === "einschreiben")?.amount).toBe(0);
         expect(porto.amount).toBe(95);
