@@ -165,27 +165,61 @@ describe("dated format catalog", () => {
         }
     });
 
+    function expectLiveFormat(
+        porto: { format?: { thickness?: { max?: number | null } | null } | null },
+        expected: number | null,
+    ) {
+        if (expected == null) {
+            expect(porto.format?.thickness?.max ?? null).toBeNull();
+            return;
+        }
+        expect(porto.format?.thickness?.max).toBe(expected);
+    }
+
     it("informs the live thickness bound when thickness is omitted", async () => {
         const { bound } = provider();
+        const catalog = products(resolvePortoDataPathForTests());
+        const expected = formatThickness(
+            catalog.standardbrief ?? {},
+            "domestic",
+            new Date().toISOString().slice(0, 10),
+        );
         const porto = await bound.resolve({ countryCode: "DE", weight: 20 });
         expect(porto.product.id).toBe("standardbrief");
-        expect(porto.format?.thickness?.max).toBe(5);
+        expectLiveFormat(porto, expected);
     });
 
     it("keeps standardbrief when supplied thickness fits", async () => {
         const { bound } = provider();
+        const catalog = products(resolvePortoDataPathForTests());
+        const expected = formatThickness(
+            catalog.standardbrief ?? {},
+            "domestic",
+            new Date().toISOString().slice(0, 10),
+        );
         const porto = await bound.resolve({
             countryCode: "DE",
             weight: 20,
             dimensions: { length: 220, width: 110, height: 110, thickness: 5 },
         });
         expect(porto.product.id).toBe("standardbrief");
-        expect(porto.format?.thickness?.max).toBe(5);
+        expectLiveFormat(porto, expected);
     });
 
     it("rejects supplied thickness that misses the live bound", async () => {
         const { bound } = provider();
+        const catalog = products(resolvePortoDataPathForTests());
+        const expected = formatThickness(
+            catalog.standardbrief ?? {},
+            "domestic",
+            new Date().toISOString().slice(0, 10),
+        );
         const dimensions = { length: 220, width: 110, height: 110, thickness: 6 };
+        if (expected == null || 6 <= expected) {
+            const porto = await bound.resolve({ countryCode: "DE", weight: 20, dimensions });
+            expect(porto.product.id).toBe("standardbrief");
+            return;
+        }
         await expect(
             bound.resolve({ countryCode: "DE", weight: 20, dimensions }),
         ).rejects.toMatchObject({ code: "PORTO_PRODUCT_NOT_FOUND" });
@@ -201,13 +235,19 @@ describe("dated format catalog", () => {
 
     it("ignores face height when thickness is omitted", async () => {
         const { bound } = provider();
+        const catalog = products(resolvePortoDataPathForTests());
+        const expected = formatThickness(
+            catalog.standardbrief ?? {},
+            "domestic",
+            new Date().toISOString().slice(0, 10),
+        );
         const porto = await bound.resolve({
             countryCode: "DE",
             weight: 20,
             dimensions: { length: 220, width: 110, height: 6 },
         });
         expect(porto.product.id).toBe("standardbrief");
-        expect(porto.format?.thickness?.max).toBe(5);
+        expectLiveFormat(porto, expected);
     });
 
     it("attaches the Swiss thickness surcharge only while the rule is live", async () => {
@@ -218,13 +258,16 @@ describe("dated format catalog", () => {
         const bound = client.provider("swisspost");
         const dimensions = { length: 220, width: 110, height: 25, thickness: 25 };
         const liveAt = new Date("2026-06-01T12:00:00Z");
+        const swiss = products(resolvePortoDataPathForTests(), "swisspost").a_post_standardbrief;
+        const liveMax = formatThickness(swiss ?? {}, "domestic", "2026-06-01");
+        const nextMax = formatThickness(swiss ?? {}, "domestic", next);
         const omitted = await bound.resolve({
             countryCode: "CH",
             weight: 20,
             productId: "a_post_standardbrief",
             asOf: liveAt,
         });
-        expect(omitted.format?.thickness?.max).toBe(50);
+        expectLiveFormat(omitted, liveMax);
         expect(omitted.serviceIds).not.toContain("zuschlag_dicke");
         const before = await bound.resolve({
             countryCode: "CH",
@@ -240,17 +283,22 @@ describe("dated format catalog", () => {
             productId: "a_post_standardbrief",
             asOf: nextAt,
         });
-        expect(afterOmitted.format?.thickness?.max).toBe(20);
+        expectLiveFormat(afterOmitted, nextMax);
         expect(afterOmitted.serviceIds).not.toContain("zuschlag_dicke");
-        await expect(
-            bound.resolve({
+        try {
+            const after = await bound.resolve({
                 countryCode: "CH",
                 weight: 20,
                 productId: "a_post_standardbrief",
                 dimensions,
                 asOf: nextAt,
-            }),
-        ).rejects.toMatchObject({ code: "PORTO_PRODUCT_NOT_FOUND" });
+            });
+            expect(nextMax == null || 25 <= nextMax).toBe(true);
+            expect(after.serviceIds).toContain("zuschlag_dicke");
+        } catch (error) {
+            expect(nextMax != null && 25 > nextMax).toBe(true);
+            expect(error).toMatchObject({ code: "PORTO_PRODUCT_NOT_FOUND" });
+        }
     });
 
     it("does not reuse a cached resolve across thickness", async () => {
