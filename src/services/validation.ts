@@ -86,7 +86,6 @@ export class LetterValidationService {
         const dimensionProducts = this.findProductsByDimensions(
             dimensions.length,
             dimensions.width,
-            dimensions.height,
             dimensions.thickness ?? undefined,
         );
         const weightProducts = this.findProductsByWeight(weight);
@@ -98,12 +97,7 @@ export class LetterValidationService {
         return weightProducts.map((product) => product.id);
     }
 
-    private findProductsByDimensions(
-        length: number,
-        width: number,
-        height: number,
-        thickness?: number,
-    ) {
+    private findProductsByDimensions(length: number, width: number, thickness?: number) {
         const matching: ReturnType<PortoResolver["listProducts"]> = [];
         const products = this.resolver.listProducts();
         const dimensions = this.resolver.listDimensions();
@@ -115,7 +109,6 @@ export class LetterValidationService {
             if (
                 length <= dimLength &&
                 width <= dimWidth &&
-                height <= dimThick &&
                 (thickness === undefined || thickness <= dimThick)
             ) {
                 const dimId = dim.id as string | undefined;

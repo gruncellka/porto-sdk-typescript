@@ -14,6 +14,7 @@ describe("0.1.0 public ProviderClient contract", () => {
             expect(porto.amount).toBeGreaterThan(0);
             expect(porto.currency).toBe("EUR");
             expect(porto.restrictions).toBeDefined();
+            expect(porto.format?.thickness?.max).toBe(5);
         });
 
         it("optional product pin", async () => {

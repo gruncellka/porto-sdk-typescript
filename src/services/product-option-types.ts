@@ -25,11 +25,7 @@ export interface FormatBound {
 }
 
 export interface FormatLimit {
-    length?: FormatBound | null;
-    width?: FormatBound | null;
     thickness?: FormatBound | null;
-    weight?: FormatBound | null;
-    lengthRatio?: number | null;
 }
 
 export interface ProductOption {

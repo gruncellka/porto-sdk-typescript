@@ -15,7 +15,7 @@ import { raiseDataNotFound } from "../../errors/domains/data.js";
 import type { ServiceKind } from "../../kinds.js";
 import { kindsForServices } from "../feature-kinds.js";
 import type { ServiceOption } from "../product-option-types.js";
-import { formatMaxWeight, pickFormat } from "./format.js";
+import { pickFormat } from "./format.js";
 import { ServiceResolver } from "./service-resolver.js";
 
 export class PortoCatalog {
@@ -43,29 +43,7 @@ export class PortoCatalog {
         }
         const on = this.loader.priceDate();
         const period = zoneId ? pickFormat(product, zoneId, on) : null;
-        let maxWeight = formatMaxWeight(period);
-        if (maxWeight == null && !zoneId) {
-            const weights = product.zones
-                .map((zone) => formatMaxWeight(pickFormat(product, zone, on)))
-                .filter((value): value is number => value != null);
-            maxWeight = weights.length ? Math.max(...weights) : null;
-        }
-        if (maxWeight == null) {
-            const tier = product.weight_tier
-                ? this.loader.getWeightTier(product.weight_tier)
-                : undefined;
-            maxWeight = tier?.max_weight ?? null;
-        }
-        if (maxWeight == null) {
-            const link = this.loader.resolutionGraph.links?.[product.id];
-            const tierIds = link?.weight_tiers ?? [];
-            let max = 0;
-            for (const tierId of tierIds) {
-                const wt = this.loader.getWeightTier(tierId);
-                if (wt?.max_weight != null && wt.max_weight > max) max = wt.max_weight;
-            }
-            maxWeight = max > 0 ? max : null;
-        }
+        const maxWeight = this.liveMaxWeight(product, zoneId);
         return {
             product_id: product.id,
             allowed_envelope_ids: [...product.envelope_ids],
@@ -73,6 +51,23 @@ export class PortoCatalog {
             max_weight: maxWeight,
             format: period,
         };
+    }
+
+    private liveMaxWeight(product: PortoProduct, zoneId?: string): number | null {
+        const link = this.loader.resolutionGraph.links?.[product.id];
+        const tierIds = link?.weight_tiers ?? [];
+        const zones = zoneId ? [zoneId] : product.zones;
+        let max = 0;
+        for (const zone of zones) {
+            for (const tierId of tierIds) {
+                if (this.getPriceByProductZoneWeightTier(product.id, zone, tierId) == null) {
+                    continue;
+                }
+                const wt = this.loader.getWeightTier(tierId);
+                if (wt?.max_weight != null && wt.max_weight > max) max = wt.max_weight;
+            }
+        }
+        return max > 0 ? max : null;
     }
 
     getGraph(): Record<string, unknown> {

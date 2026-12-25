@@ -130,14 +130,10 @@ function productsAt(resolver: PortoResolver, input: ListProductsInput): ProductO
     return rows;
 }
 
-function publicFormat(period: ReturnType<typeof pickFormat>): FormatLimit | null {
+export function publicFormat(period: ReturnType<typeof pickFormat>): FormatLimit | null {
     if (!period) return null;
     return {
-        length: period.length ?? null,
-        width: period.width ?? null,
         thickness: period.thickness ?? null,
-        weight: period.weight ?? null,
-        lengthRatio: period.length_ratio ?? null,
     };
 }
 

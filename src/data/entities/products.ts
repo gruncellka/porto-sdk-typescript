@@ -32,11 +32,7 @@ export interface FormatPeriod {
     zones: string[];
     effective_from: string | null;
     effective_to: string | null;
-    length?: FormatBound;
-    width?: FormatBound;
     thickness?: FormatBound;
-    weight?: FormatBound;
-    length_ratio?: number;
 }
 
 export interface PortoProduct {
@@ -44,7 +40,6 @@ export interface PortoProduct {
     name: string;
     envelope_ids: string[];
     zones: string[];
-    weight_tier?: string;
     effective_from: string | null;
     effective_to: string | null;
     provider_mappings?: Record<string, Record<string, unknown>>;
@@ -102,11 +97,7 @@ function parseFormat(raw: unknown): FormatPeriod[] {
             zones: [...((row.zones as string[]) ?? [])],
             effective_from: (row.effective_from as string | null) ?? null,
             effective_to: (row.effective_to as string | null) ?? null,
-            length: parseBound(row.length),
-            width: parseBound(row.width),
             thickness: parseBound(row.thickness),
-            weight: parseBound(row.weight),
-            length_ratio: row.length_ratio != null ? Number(row.length_ratio) : undefined,
         }));
 }
 
@@ -133,7 +124,6 @@ export class ProductsLoader extends BaseEntityLoader {
                 name: p.name,
                 envelope_ids: envelopeIds,
                 zones,
-                weight_tier: p.weight_tier,
                 effective_from: p.effective_from ?? null,
                 effective_to: p.effective_to ?? null,
                 provider_mappings: p.provider_mappings,

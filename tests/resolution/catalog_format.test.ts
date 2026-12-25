@@ -8,13 +8,12 @@ const start = "2026-01-01";
 const next = "2027-01-01";
 
 describe("catalog format constraints", () => {
-    it("reads live format max weight across zones", () => {
+    it("reads live priced graph max weight across zones", () => {
         const product = {
             id: "grossbrief",
             name: "Grossbrief",
             envelope_ids: ["C5"],
             zones: ["domestic", "world"],
-            weight_tier: "W0500",
             effective_from: start,
             effective_to: null,
             delivery: [],
@@ -25,26 +24,32 @@ describe("catalog format constraints", () => {
                     zones: ["domestic"],
                     effective_from: start,
                     effective_to: next,
-                    weight: { max: 500 },
+                    thickness: { max: 20 },
                 },
                 {
                     zones: ["world"],
                     effective_from: start,
                     effective_to: next,
-                    weight: { max: 500 },
+                    thickness: { max: 20 },
                 },
             ],
         };
         const loader = {
             getProduct: () => product,
             priceDate: () => close,
-            getWeightTier: () => ({ max_weight: 500 }),
-            resolutionGraph: { links: {} },
+            getWeightTier: (tierId: string) =>
+                tierId === "W0500" ? { max_weight: 500 } : { max_weight: 1000 },
+            getPriceByProductZoneWeightTier: (
+                _productId: string,
+                _zoneId: string,
+                tierId: string,
+            ) => (tierId === "W0500" ? { price: 180 } : null),
+            resolutionGraph: { links: { grossbrief: { weight_tiers: ["W0500", "W1000"] } } },
         } as unknown as PortoDataLoader;
         const catalog = new PortoCatalog(loader);
         expect(catalog.getProductConstraints("grossbrief").max_weight).toBe(500);
         expect(catalog.getProductConstraints("grossbrief", "domestic").format).toMatchObject({
-            weight: { max: 500 },
+            thickness: { max: 20 },
         });
     });
 });

@@ -29,7 +29,8 @@ import type { Dimensions } from "../types/index.js";
 import { kindsForServices } from "./feature-kinds.js";
 import { JurisdictionsService } from "./jurisdictions.js";
 import { resolveMarkProfileId } from "./mark-resolution.js";
-import type { ServiceOption } from "./product-option-types.js";
+import type { FormatLimit, ServiceOption } from "./product-option-types.js";
+import { publicFormat } from "./product-options.js";
 import { fitsFormat, pickFormat, rejectOutsideFormat } from "./resolution/format.js";
 import {
     type DeliveryHint,
@@ -83,6 +84,7 @@ export interface Porto {
     isValid: boolean;
     warnings: string[];
     restrictions: Restrictions;
+    format: FormatLimit | null;
     deliveryHint?: DeliveryHint;
     markType?: MarkType;
     tracking?: TrackingMode;
@@ -430,6 +432,7 @@ export class PortoResolver {
             isValid: true,
             warnings: [],
             restrictions: destinationRestrictions,
+            format: publicFormat(pickFormat(product, zone.id, this.dataLoader.priceDate())),
             deliveryHint: deliveryHint,
             markType: profile?.mark_type ?? product.mark_type,
             tracking: product.tracking,
@@ -611,8 +614,8 @@ export class PortoResolver {
         dimensions?: Dimensions,
     ): string[] {
         const rules = this.dataLoader.getRules();
-        if (!rules.length || !dimensions) return serviceIds;
-        const thickness = dimensions.thickness ?? dimensions.height;
+        if (!rules.length || dimensions?.thickness == null) return serviceIds;
+        const thickness = dimensions.thickness;
         const on = this.dataLoader.priceDate();
         const attached = [...serviceIds];
         for (const rule of rules) {

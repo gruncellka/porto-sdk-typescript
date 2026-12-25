@@ -17,17 +17,13 @@ describe("ProductsLoader format", () => {
                     format: [
                         "skip",
                         {
-                            length: { min: 100 },
+                            thickness: { min: 1 },
                         },
                         {
                             zones: ["domestic"],
                             effective_from: start,
                             effective_to: next,
-                            length: { min: 100, max: 353 },
-                            width: { max: 250 },
-                            thickness: {},
-                            weight: { max: 500 },
-                            length_ratio: 1.4,
+                            thickness: { max: 20 },
                         },
                     ],
                 },
@@ -39,13 +35,9 @@ describe("ProductsLoader format", () => {
         expect(gross?.format).toHaveLength(2);
         expect(gross?.format[0]?.zones).toEqual([]);
         expect(gross?.format[0]?.effective_from).toBeNull();
-        expect(gross?.format[0]?.length?.min).toBe(100);
+        expect(gross?.format[0]?.thickness?.min).toBe(1);
         expect(gross?.format[1]?.effective_to).toBe(next);
-        expect(gross?.format[1]?.length?.min).toBe(100);
-        expect(gross?.format[1]?.width?.max).toBe(250);
-        expect(gross?.format[1]?.thickness).toBeUndefined();
-        expect(gross?.format[1]?.weight?.max).toBe(500);
-        expect(gross?.format[1]?.length_ratio).toBe(1.4);
+        expect(gross?.format[1]?.thickness?.max).toBe(20);
         expect(loader.getProduct("plain")?.format).toEqual([]);
         expect(loader.getAllProducts()).toHaveLength(2);
     });

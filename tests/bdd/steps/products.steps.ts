@@ -115,10 +115,10 @@ Then("catalog products should not include {string}", (productId: string) => {
 });
 
 Then(
-    "catalog product {string} should have format length max {int}",
+    "catalog product {string} should have format thickness max {int}",
     (productId: string, maximum: number) => {
         const row = catalogById(productId);
-        expect(row?.format?.length?.max).toBe(maximum);
+        expect(row?.format?.thickness?.max).toBe(maximum);
     },
 );
 
