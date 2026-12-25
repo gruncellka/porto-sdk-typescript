@@ -14,7 +14,7 @@ import type { PortoPricing, PortoProduct, PortoWeightTier, PortoZone } from "../
 import type { PortoDataLoader } from "../data/loader.js";
 import type { DomainIds } from "../data/validator.js";
 import { PortoError, PortoErrorCode } from "../errors.js";
-import { raiseDataNotFound } from "../errors/domains/data.js";
+import { raiseDataInvalid, raiseDataNotFound } from "../errors/domains/data.js";
 import {
     raiseDestinationInvalid,
     raisePriceNotFound,
@@ -30,6 +30,7 @@ import { kindsForServices } from "./feature-kinds.js";
 import { JurisdictionsService } from "./jurisdictions.js";
 import { resolveMarkProfileId } from "./mark-resolution.js";
 import type { ServiceOption } from "./product-option-types.js";
+import { fitsFormat, pickFormat, rejectOutsideFormat } from "./resolution/format.js";
 import {
     type DeliveryHint,
     type DeliveryPreference,
@@ -124,6 +125,10 @@ export class PortoResolver {
 
     get providerDate(): string | null {
         return this.dataLoader.providerDate;
+    }
+
+    priceDate(): string {
+        return this.dataLoader.priceDate();
     }
 
     constructor(
@@ -294,6 +299,7 @@ export class PortoResolver {
                 weightTierId,
                 envelopeId,
             );
+            candidates = this.fitFormat(candidates, zone.id, request.weight, request.dimensions);
             try {
                 const applied = this._productResolver.applyServiceTokens(candidates, null, {
                     indemnityTier: request.indemnityTier,
@@ -355,6 +361,13 @@ export class PortoResolver {
             }
         }
 
+        rejectOutsideFormat(
+            pickFormat(product, zone.id, this.dataLoader.priceDate()),
+            product.id,
+            request.weight,
+            request.dimensions,
+        );
+
         const deliveryHint = this._deliveryResolver.resolve(product, zone.id);
 
         // 6. Base price lookup
@@ -395,6 +408,7 @@ export class PortoResolver {
         );
         const profile = this.resolvedMarkProfile(zone.id, mappedServiceIds);
 
+        mappedServiceIds = this.attachRules(product.id, mappedServiceIds, request.dimensions);
         const quote = composeQuote({
             productId: product.id,
             productAmount: pricing.price,
@@ -579,6 +593,56 @@ export class PortoResolver {
         });
     }
 
+    private fitFormat(
+        candidates: PortoProduct[],
+        zoneId: string,
+        weight: number,
+        dimensions?: Dimensions,
+    ): PortoProduct[] {
+        const on = this.dataLoader.priceDate();
+        return candidates.filter((product) =>
+            fitsFormat(pickFormat(product, zoneId, on), weight, dimensions),
+        );
+    }
+
+    private attachRules(
+        productId: string,
+        serviceIds: string[],
+        dimensions?: Dimensions,
+    ): string[] {
+        const rules = this.dataLoader.getRules();
+        if (!rules.length || !dimensions) return serviceIds;
+        const thickness = dimensions.thickness ?? dimensions.height;
+        const on = this.dataLoader.priceDate();
+        const attached = [...serviceIds];
+        for (const rule of rules) {
+            const kind = String(rule.kind ?? "");
+            if (kind !== "band_attach") {
+                raiseDataInvalid(`Unsupported provider rule kind: ${kind}`, {
+                    details: { kind, ruleId: rule.id },
+                });
+            }
+            const productIds = (rule.product_ids as string[]) ?? [];
+            if (!productIds.includes(productId)) continue;
+            if (
+                !contains(
+                    on,
+                    rule.effective_from as string | null,
+                    rule.effective_to as string | null,
+                )
+            ) {
+                continue;
+            }
+            const minimum = Number(rule.min_exclusive);
+            const maximum = Number(rule.max_inclusive);
+            if (thickness > minimum && thickness <= maximum) {
+                const serviceId = String(rule.service_id ?? "");
+                if (serviceId && !attached.includes(serviceId)) attached.push(serviceId);
+            }
+        }
+        return attached;
+    }
+
     private enrichAmbiguousError(
         error: PortoError,
         candidates: PortoProduct[],
@@ -686,8 +750,8 @@ export class PortoResolver {
         return this.catalog.getProduct(productId);
     }
 
-    getProductConstraints(productId: string): Record<string, unknown> {
-        return this.catalog.getProductConstraints(productId);
+    getProductConstraints(productId: string, zoneId?: string): Record<string, unknown> {
+        return this.catalog.getProductConstraints(productId, zoneId);
     }
 
     getGraph(): Record<string, unknown> {

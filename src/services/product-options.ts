@@ -3,10 +3,13 @@ import { raiseTooHeavy } from "../errors/domains/resolution.js";
 import type { PortoResolver } from "./porto-resolver.js";
 import type { Estimate, EstimateForProductInput } from "./product-estimates.js";
 import type {
+    FormatLimit,
     ListProductOptionsInput,
+    ListProductsInput,
     ProductIndemnityOption,
     ProductOption,
 } from "./product-option-types.js";
+import { fitsFormat, pickFormat, rejectOutsideFormat } from "./resolution/format.js";
 import { contains } from "./resolution/period.js";
 
 function productAllowedForEnvelope(
@@ -61,13 +64,15 @@ function listProductOptionsAt(
     const options: ProductOption[] = [];
 
     for (const product of resolver.listProducts()) {
-        const constraints = resolver.getProductConstraints(product.id);
+        const constraints = resolver.getProductConstraints(product.id, zone.id);
         const allowed = (constraints.allowed_envelope_ids as string[]) ?? [];
         if (!productAllowedForEnvelope(allowed, input.envelopeId)) continue;
         if (!productResolver.isValidCombination(product.id, zone.id, weightTierId)) continue;
         if (!contains(resolver.providerDate, product.effective_from, product.effective_to)) {
             continue;
         }
+        const period = pickFormat(product, zone.id, resolver.priceDate());
+        if (!fitsFormat(period, input.weight)) continue;
 
         const pricing = resolver.getPriceByProductZoneWeightTier(product.id, zone.id, weightTierId);
         if (!pricing) continue;
@@ -82,6 +87,7 @@ function listProductOptionsAt(
             markType: product.mark_type ?? null,
             tracking: product.tracking ?? null,
             maxWeight: maxWeight ?? null,
+            format: publicFormat(period),
             indemnity: indemnityFromFacts(facts.indemnity),
             amount: pricing?.price ?? null,
             currency: quoteCurrency(resolver, pricing),
@@ -91,6 +97,54 @@ function listProductOptionsAt(
     }
 
     return options;
+}
+
+export function listProviderProducts(
+    resolver: PortoResolver,
+    input: ListProductsInput = {},
+): ProductOption[] {
+    return resolver.using(input.asOf, () => listProviderProductsAt(resolver, input));
+}
+
+function listProviderProductsAt(
+    resolver: PortoResolver,
+    input: ListProductsInput,
+): ProductOption[] {
+    const zone = input.countryCode
+        ? resolver.resolveZone(input.countryCode.trim().toUpperCase())
+        : null;
+    const on = resolver.priceDate();
+    const rows: ProductOption[] = [];
+    for (const product of resolver.listProducts()) {
+        if (!contains(on, product.effective_from, product.effective_to)) continue;
+        if (zone && !product.zones.includes(zone.id)) continue;
+        const constraints = resolver.getProductConstraints(product.id, zone?.id);
+        const period = zone ? pickFormat(product, zone.id, on) : null;
+        rows.push({
+            id: product.id,
+            providerId: resolver.providerId,
+            name: product.name,
+            allowedEnvelopeIds: (constraints.allowed_envelope_ids as string[]) ?? [],
+            markType: product.mark_type ?? null,
+            tracking: product.tracking ?? null,
+            maxWeight: (constraints.max_weight as number | null | undefined) ?? null,
+            format: publicFormat(period),
+            currency: providerCurrency(resolver),
+            services: zone ? resolver.listServiceOptionsForProductZone(product.id, zone.id) : [],
+        });
+    }
+    return rows;
+}
+
+function publicFormat(period: ReturnType<typeof pickFormat>): FormatLimit | null {
+    if (!period) return null;
+    return {
+        length: period.length ?? null,
+        width: period.width ?? null,
+        thickness: period.thickness ?? null,
+        weight: period.weight ?? null,
+        lengthRatio: period.length_ratio ?? null,
+    };
 }
 
 export function estimateForProduct(
@@ -126,6 +180,11 @@ function estimateForProductAt(resolver: PortoResolver, input: EstimateForProduct
             422,
         );
     }
+    rejectOutsideFormat(
+        pickFormat(product, zone.id, resolver.priceDate()),
+        product.id,
+        input.weight,
+    );
 
     const pricing = resolver.getPriceByProductZoneWeightTier(product.id, zone.id, weightTierId);
     if (!pricing) {

@@ -19,6 +19,19 @@ export interface ServiceOption {
     featureKinds: FeatureKind[];
 }
 
+export interface FormatBound {
+    min?: number | null;
+    max?: number | null;
+}
+
+export interface FormatLimit {
+    length?: FormatBound | null;
+    width?: FormatBound | null;
+    thickness?: FormatBound | null;
+    weight?: FormatBound | null;
+    lengthRatio?: number | null;
+}
+
 export interface ProductOption {
     id: string;
     providerId: string;
@@ -27,12 +40,18 @@ export interface ProductOption {
     markType: MarkType | null;
     tracking: TrackingMode | null;
     maxWeight?: number | null;
+    format?: FormatLimit | null;
     indemnity?: ProductIndemnityOption | null;
     amount?: number | null;
     currency: string;
     deliveryHint?: DeliveryHint | null;
     /** Applicable add-ons for this product × options() zone. */
     services: ServiceOption[];
+}
+
+export interface ListProductsInput {
+    countryCode?: string;
+    asOf?: Date;
 }
 
 export interface ListProductOptionsInput {

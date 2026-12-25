@@ -103,8 +103,8 @@ export interface ResolutionGraph {
             Record<
                 string,
                 {
-                    base?: number | string | null;
-                    services?: Record<string, number | string>;
+                    base?: number | string | null | Array<Record<string, unknown>>;
+                    services?: Record<string, number | string | Array<Record<string, unknown>>>;
                 }
             >
         >
@@ -510,6 +510,10 @@ export class PortoDataLoader {
 
     getService(serviceId: string): Service | null {
         return this.servicesLoader.getService(serviceId);
+    }
+
+    getRules(): Record<string, unknown>[] {
+        return this.rulesLoader.getRules();
     }
 
     getAllFeatures(): Feature[] {

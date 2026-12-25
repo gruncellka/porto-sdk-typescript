@@ -15,6 +15,7 @@ import { raiseDataNotFound } from "../../errors/domains/data.js";
 import type { ServiceKind } from "../../kinds.js";
 import { kindsForServices } from "../feature-kinds.js";
 import type { ServiceOption } from "../product-option-types.js";
+import { formatMaxWeight, pickFormat } from "./format.js";
 import { ServiceResolver } from "./service-resolver.js";
 
 export class PortoCatalog {
@@ -35,15 +36,26 @@ export class PortoCatalog {
         return this.loader.getProduct(productId);
     }
 
-    getProductConstraints(productId: string): Record<string, unknown> {
+    getProductConstraints(productId: string, zoneId?: string): Record<string, unknown> {
         const product = this.loader.getProduct(productId);
         if (!product) {
             raiseDataNotFound(`Product not found: ${productId}`, { entityId: productId });
         }
-        const tier = product.weight_tier
-            ? this.loader.getWeightTier(product.weight_tier)
-            : undefined;
-        let maxWeight = tier?.max_weight ?? null;
+        const on = this.loader.priceDate();
+        const period = zoneId ? pickFormat(product, zoneId, on) : null;
+        let maxWeight = formatMaxWeight(period);
+        if (maxWeight == null && !zoneId) {
+            const weights = product.zones
+                .map((zone) => formatMaxWeight(pickFormat(product, zone, on)))
+                .filter((value): value is number => value != null);
+            maxWeight = weights.length ? Math.max(...weights) : null;
+        }
+        if (maxWeight == null) {
+            const tier = product.weight_tier
+                ? this.loader.getWeightTier(product.weight_tier)
+                : undefined;
+            maxWeight = tier?.max_weight ?? null;
+        }
         if (maxWeight == null) {
             const link = this.loader.resolutionGraph.links?.[product.id];
             const tierIds = link?.weight_tiers ?? [];
@@ -59,6 +71,7 @@ export class PortoCatalog {
             allowed_envelope_ids: [...product.envelope_ids],
             min_weight: 0,
             max_weight: maxWeight,
+            format: period,
         };
     }
 
