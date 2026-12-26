@@ -14,7 +14,7 @@ import { addressFromFixture, lickoRecipient, lickoSender } from "../../support/a
 import { boundProvider } from "../../support/bound-provider.js";
 import { persistPaidManyArtifacts } from "../../support/paid-many-artifacts.js";
 import { bddContext as context } from "./bdd-context.js";
-import { publicResolve } from "./bdd-helpers.js";
+import { bound, countryFromContext, publicResolve, weightFromContext } from "./bdd-helpers.js";
 
 const DE_SENDER: Address = lickoSender();
 const DE_RECIPIENT: Address = lickoRecipient("DE");
@@ -203,6 +203,16 @@ function matchesCoverage(porto: Porto, coverage: string): boolean {
     }
     return false;
 }
+
+Given("the catalog product is live", () => {
+    const productId = context.productId;
+    if (!productId) return "skipped";
+    const rows = bound(context).options({
+        countryCode: countryFromContext(context),
+        weight: weightFromContext(context),
+    });
+    if (!rows.some((row) => row.id === productId)) return "skipped";
+});
 
 Given("a resolved stamp Porto", async () => {
     const client = context.client!;

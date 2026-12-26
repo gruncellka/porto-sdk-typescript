@@ -4,7 +4,7 @@ import { ConfigurationError, PortoErrorCode } from "../errors";
 
 /** Mirrors SDK manifest range for @gruncellka/porto-data (>=min,<maxExclusive). */
 export const SUPPORTED_PORTO_DATA_VERSION_MIN = "0.7.0";
-export const SUPPORTED_PORTO_DATA_VERSION_MAX_EXCLUSIVE = "1.0.0";
+export const SUPPORTED_PORTO_DATA_VERSION_MAX_EXCLUSIVE = "2.0.0";
 
 function parseSemver(version: string): [number, number, number] | null {
     const parts = version.trim().split(".");

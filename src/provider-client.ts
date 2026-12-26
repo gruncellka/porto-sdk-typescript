@@ -27,9 +27,12 @@ import type { Porto, PortoResolver, ResolutionRequest } from "./services/porto-r
 import { type PriceInput, type Pricing, price as lookupPrice } from "./services/pricing.js";
 import { recommendProductForWeight } from "./services/product-advice.js";
 import type { Estimate, EstimateForProductInput } from "./services/product-estimates.js";
-import type { ListProductOptionsInput } from "./services/product-option-types.js";
+import type {
+    ListProductOptionsInput,
+    ListProductsInput,
+} from "./services/product-option-types.js";
 import type { Advice, RecommendProductForWeightInput } from "./services/product-option-types.js";
-import { listProductOptions } from "./services/product-options.js";
+import { listProductOptions, listProviderProducts } from "./services/product-options.js";
 import { estimateForProduct } from "./services/product-options.js";
 import { ProviderCapabilitiesService } from "./services/provider-capabilities.js";
 import { RestrictionsService } from "./services/restrictions/index.js";
@@ -133,6 +136,7 @@ export class ProviderClient {
             deliveryPreference: input.deliveryPreference,
             indemnityTier: input.indemnityTier,
             dimensions: input.dimensions,
+            asOf: input.asOf,
         });
     }
 
@@ -140,11 +144,16 @@ export class ProviderClient {
         return lookupPrice(this._resolver, input);
     }
 
+    products(input: ListProductsInput = {}) {
+        return listProviderProducts(this._resolver, input);
+    }
+
     options(input: ListProductOptionsInput) {
         return listProductOptions(this._resolver, {
             countryCode: input.countryCode,
             weight: input.weight,
             envelopeId: input.envelopeId,
+            asOf: input.asOf,
         });
     }
 

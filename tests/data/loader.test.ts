@@ -28,7 +28,7 @@ describe("ValidatedPortoDataLoader", () => {
         const broken = {
             ...loaded.registries,
             products: loaded.registries.products.map((p, idx) =>
-                idx === 0 ? { ...p, weight_tier: "MISSING_TIER" } : p,
+                idx === 0 ? { ...p, zones: ["MISSING_ZONE"] } : p,
             ),
         };
         expect(() => validator.validateCrossFileConsistency(broken)).toThrow();

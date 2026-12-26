@@ -59,8 +59,7 @@ export interface Envelopes {
         options?: { envelopeId?: string; zoneId?: string; serviceIds?: string[] },
     ): EnvelopeMark;
     identify(input: IdentifyEnvelopeInput): Promise<EnvelopeIdentity>;
-    validateForProduct(envelopeId: string, productId: string): Match;
-    resolve(candidate: Record<string, unknown>, productId: string, mode?: string): Match;
+    match(envelopeId: string, productId: string): Match;
 }
 
 /** @internal */

@@ -15,6 +15,8 @@ npm install @gruncellka/porto-sdk
 
 `porto-data` ships as a runtime dependency (products, pricing, restrictions, formats). You do not install it separately.
 
+`resolve`, `price`, `options`, and `estimate` take one optional `asOf` instant. The provider zone turns that instant into a provider date. Catalog intervals are half-open on that date.
+
 ## Quick start
 
 `PortoClient` is the entry point. `client.provider(...)` returns a `ProviderClient` for one postal operator. `options()`, `resolve()`, `price()`, and `restrictions.check()` need no credentials. `mark()` does.

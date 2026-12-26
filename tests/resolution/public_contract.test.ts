@@ -135,4 +135,22 @@ describe("0.1.0 public ProviderClient contract", () => {
             expect(world.amount).toBeGreaterThan(domestic.amount);
         });
     });
+
+    describe("catalog reads", () => {
+        it("products lists live rows", () => {
+            const client = new PortoClient();
+            const ids = new Set(
+                boundProvider(client)
+                    .products({ countryCode: "DE" })
+                    .map((row) => row.id),
+            );
+            expect(ids.has("standardbrief")).toBe(true);
+            expect(ids.has("grossbrief")).toBe(true);
+        });
+
+        it("envelope match is public", () => {
+            const match = new PortoClient().envelopes.match("C5", "grossbrief");
+            expect(match.kind).toBe("strict_match");
+        });
+    });
 });

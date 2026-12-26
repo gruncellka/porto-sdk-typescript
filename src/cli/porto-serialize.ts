@@ -88,7 +88,6 @@ function serializePortoProduct(product: PortoProduct): Record<string, unknown> {
         name: product.name,
         envelope_ids: product.envelope_ids,
         zones: product.zones,
-        weight_tier: product.weight_tier ?? null,
         effective_from: product.effective_from,
         effective_to: product.effective_to,
         provider_mappings: product.provider_mappings ?? null,

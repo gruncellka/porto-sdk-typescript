@@ -34,6 +34,7 @@ describe("ResolutionIndex", () => {
             provider: "deutschepost",
             ...testLoaderOptions,
         });
+        loader.providerDate = "2026-12-31";
         expect(loader.getServicePrice("einschreiben")).toBeNull();
         expect(loader.getServicePrice("einschreiben", "domestic")).toBe(265);
         expect(loader.getServicePrice("einschreiben", "world")).toBe(370);
@@ -44,6 +45,7 @@ describe("ResolutionIndex", () => {
 
     it("PortoResolver reads zoned einschreiben from catalog", () => {
         const resolver = deutschepostResolver();
+        resolver.dataLoader.providerDate = "2026-12-31";
         expect(resolver.getServicePrice("einschreiben")).toBeNull();
         expect(resolver.getServicePrice("einschreiben", "domestic")).toBe(265);
         expect(resolver.getServicePrice("einschreiben", "world")).toBe(370);
@@ -59,6 +61,7 @@ describe("Deutsche Post maxibrief disambiguation", () => {
         const resolved = await resolver.resolve({
             countryCode: "DE",
             weight: 501,
+            asOf: new Date("2026-12-31T12:00:00Z"),
         });
         expect(resolved.product.id).toBe("maxibrief");
         expect(resolved.zone.id).toBe("domestic");
@@ -70,6 +73,7 @@ describe("Deutsche Post maxibrief disambiguation", () => {
         const resolved = await resolver.resolve({
             countryCode: "FR",
             weight: 501,
+            asOf: new Date("2026-12-31T12:00:00Z"),
         });
         expect(resolved.product.id).toBe("maxibrief");
         expect(resolved.zone.id).toBe("zone_1_eu");
@@ -80,6 +84,7 @@ describe("Deutsche Post maxibrief disambiguation", () => {
         const resolved = await resolver.resolve({
             countryCode: "FR",
             weight: 1001,
+            asOf: new Date("2026-12-31T12:00:00Z"),
         });
         expect(resolved.product.id).toBe("maxibrief_ausland");
         expect(resolved.zone.id).toBe("zone_1_eu");

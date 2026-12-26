@@ -31,6 +31,8 @@ export type {
     MarkOutputMime,
 } from "./execution/index";
 export type {
+    ListProductOptionsInput,
+    ListProductsInput,
     ProductOption,
     ServiceOption,
     Advice,

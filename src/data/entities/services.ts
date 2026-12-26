@@ -17,6 +17,8 @@ export interface Service {
     supported_zones: string[];
     combinable_with?: string[] | null;
     product_ids: string[];
+    effective_from: string | null;
+    effective_to: string | null;
 }
 
 function parseService(row: EntityData): Service {
@@ -35,6 +37,8 @@ function parseService(row: EntityData): Service {
             : [],
         combinable_with: Array.isArray(combinable) ? combinable.map(String) : null,
         product_ids: Array.isArray(productIds) ? productIds.map(String) : [],
+        effective_from: row.effective_from != null ? String(row.effective_from) : null,
+        effective_to: row.effective_to != null ? String(row.effective_to) : null,
     };
 }
 

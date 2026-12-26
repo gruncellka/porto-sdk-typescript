@@ -24,6 +24,7 @@ export interface PriceInput {
     services?: import("../kinds.js").ServiceKind[];
     serviceIds?: string[];
     deliveryPreference?: DeliveryPreference;
+    asOf?: Date;
 }
 
 export async function price(resolver: PortoResolver, input: PriceInput): Promise<Pricing> {
@@ -36,6 +37,7 @@ export async function price(resolver: PortoResolver, input: PriceInput): Promise
         services: input.services,
         serviceIds: input.serviceIds,
         deliveryPreference: input.deliveryPreference,
+        asOf: input.asOf,
     });
     return {
         productId: porto.product.id,

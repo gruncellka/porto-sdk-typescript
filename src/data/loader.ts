@@ -32,7 +32,6 @@ import {
 } from "./entities/marks";
 import { type PortoProduct, ProductsLoader } from "./entities/products";
 import { type PortoProvider, ProvidersLoader } from "./entities/providers";
-import { RulesLoader } from "./entities/rules";
 import type { Service } from "./entities/services";
 import { type PortoWeightTier, WeightTiersLoader } from "./entities/weight-tiers";
 import { type PortoZone, ZonesLoader } from "./entities/zones";
@@ -103,8 +102,8 @@ export interface ResolutionGraph {
             Record<
                 string,
                 {
-                    base?: number | string | null;
-                    services?: Record<string, number | string>;
+                    base?: number | string | null | Array<Record<string, unknown>>;
+                    services?: Record<string, number | string | Array<Record<string, unknown>>>;
                 }
             >
         >
@@ -125,6 +124,7 @@ export interface PortoDataLoaderOptions {
 }
 
 import { normalizeProviderId } from "../config.js";
+import { providerDate } from "../services/resolution/period.js";
 
 const DEFAULT_PROVIDER = "deutschepost";
 
@@ -134,6 +134,7 @@ export class PortoDataLoader {
 
     readonly providerId: string;
     readonly dataPath: string;
+    providerDate: string | null = null;
     resolutionGraph!: ResolutionGraph;
     resolutionIndex?: ResolutionIndex;
 
@@ -160,7 +161,6 @@ export class PortoDataLoader {
     private providersLoader: ProvidersLoader;
     private marketsLoader: MarketsLoader;
     private jurisdictionsLoader: JurisdictionsLoader;
-    private rulesLoader: RulesLoader;
 
     constructor(dataPath: string, options: PortoDataLoaderOptions = {}) {
         this.dataPath = dataPath;
@@ -186,7 +186,6 @@ export class PortoDataLoader {
         this.providersLoader = new ProvidersLoader(dataPath, checksumMap);
         this.marketsLoader = new MarketsLoader(dataPath, checksumMap);
         this.jurisdictionsLoader = new JurisdictionsLoader(dataPath, checksumMap);
-        this.rulesLoader = new RulesLoader(dataPath, checksumMap);
 
         this.fileTypeRegistry = new FileTypeRegistry({
             loadProducts: (data) => this.productsLoader.load(data),
@@ -217,7 +216,6 @@ export class PortoDataLoader {
             loadProviders: (data) => this.providersLoader.load(data),
             loadMarkets: (data) => this.marketsLoader.load(data),
             loadJurisdictions: (data) => this.jurisdictionsLoader.load(data),
-            loadRules: (data) => this.rulesLoader.load(data),
         });
 
         if (options.embeddedFiles && Object.keys(options.embeddedFiles).length > 0) {
@@ -424,11 +422,19 @@ export class PortoDataLoader {
         zoneId: string,
         weightTierId: string,
     ): PortoPricing | null {
-        return this.pricesLoader.getPricing(productId, zoneId, weightTierId);
+        return this.pricesLoader.getPricing(productId, zoneId, weightTierId, this.priceDate());
     }
 
     getServicePrice(serviceId: string, zoneId?: string | null): number | null {
-        return this.pricesLoader.getServicePrice(serviceId, zoneId);
+        return this.pricesLoader.getServicePrice(serviceId, zoneId, this.priceDate());
+    }
+
+    /** The provider date for a price read. An unset date means now. */
+    priceDate(): string {
+        if (this.providerDate) return this.providerDate;
+        const provider = this.getProvider(this.providerId);
+        const zone = this.getTimezoneForCountry(provider?.country ?? "") || "UTC";
+        return providerDate(new Date(), zone);
     }
 
     providerJurisdictionTokens(providerId?: string): Set<string> {
