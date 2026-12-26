@@ -41,19 +41,40 @@ function live(period: Record<string, unknown>, on: string): boolean {
     return !(end && on >= end);
 }
 
-function wireBase(path: string, productId: string, zoneId: string, on: string): unknown {
-    const graph = readJson(path, "providers", "deutschepost", "graph.json");
-    const edges = (graph.edges ?? graph) as Record<string, unknown>;
-    const wire = ((edges.wire as Record<string, unknown>)?.internetmarke ?? {}) as Record<
-        string,
-        Record<string, { base?: unknown }>
-    >;
-    const raw = wire[productId]?.[zoneId]?.base;
+function wireCode(raw: unknown, on: string): unknown {
     if (!Array.isArray(raw)) return raw;
     for (const period of raw as Array<Record<string, unknown>>) {
         if (live(period, on)) return period.code;
     }
     return null;
+}
+
+function wireEntry(
+    path: string,
+    productId: string,
+    zoneId: string,
+): { base?: unknown; services?: Record<string, unknown> } {
+    const graph = readJson(path, "providers", "deutschepost", "graph.json");
+    const edges = (graph.edges ?? graph) as Record<string, unknown>;
+    const wire = ((edges.wire as Record<string, unknown>)?.internetmarke ?? {}) as Record<
+        string,
+        Record<string, { base?: unknown; services?: Record<string, unknown> }>
+    >;
+    return wire[productId]?.[zoneId] ?? {};
+}
+
+function wireBase(path: string, productId: string, zoneId: string, on: string): unknown {
+    return wireCode(wireEntry(path, productId, zoneId).base, on);
+}
+
+function wireService(
+    path: string,
+    productId: string,
+    zoneId: string,
+    serviceId: string,
+    on: string,
+): unknown {
+    return wireCode(wireEntry(path, productId, zoneId).services?.[serviceId], on);
 }
 
 describe("dated catalog", () => {
@@ -144,6 +165,24 @@ describe("dated catalog", () => {
                 zoneId: "world",
             }),
         ).toBe(wireBase(dataPath, "grossbrief", "world", next));
+        loader.providerDate = close;
+        expect(
+            binding.resolveWireCode({
+                wire: "internetmarke",
+                productId: "grossbrief",
+                zoneId: "world",
+                serviceIds: ["einschreiben"],
+            }),
+        ).toBe(wireService(dataPath, "grossbrief", "world", "einschreiben", close));
+        loader.providerDate = next;
+        expect(
+            binding.resolveWireCode({
+                wire: "internetmarke",
+                productId: "grossbrief",
+                zoneId: "world",
+                serviceIds: ["einschreiben"],
+            }),
+        ).toBe(wireService(dataPath, "grossbrief", "world", "einschreiben", next));
         if (products(dataPath).midibrief) {
             expect(
                 binding.resolveWireCode({

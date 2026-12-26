@@ -1,11 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { PortoClient } from "../../src/client.js";
+import { PortoDataLoader } from "../../src/data/loader.js";
 import { PortoError, PortoErrorCode } from "../../src/errors.js";
 import { composeQuote } from "../../src/services/resolution/quote.js";
 import { boundProvider } from "../support/bound-provider.js";
+import { resolvePortoDataPathForTests, testLoaderOptions } from "../support/porto-data-path.js";
 
 const AS_OF = new Date("2026-12-31T12:00:00Z");
+const ON = "2026-12-31";
+
+function catalogAmount(): number {
+    const loader = new PortoDataLoader(resolvePortoDataPathForTests(), {
+        provider: "deutschepost",
+        ...testLoaderOptions,
+    });
+    loader.providerDate = ON;
+    const row = loader.getPriceByProductZoneWeightTier("standardbrief", "domestic", "W0020");
+    expect(row).toBeTruthy();
+    return row?.price ?? 0;
+}
 
 describe("authoritative quote composition", () => {
     it("resolve amount includes bound service and matches price()", async () => {
@@ -22,7 +36,7 @@ describe("authoritative quote composition", () => {
         expect(porto.product.id).toBe("standardbrief");
         const product = porto.components.find((row) => row.kind === "product");
         const service = porto.components.find((row) => row.id === "einschreiben");
-        expect(product?.amount).toBe(95);
+        expect(product?.amount).toBe(catalogAmount());
         expect(service?.amount).toBeGreaterThan(0);
         expect(porto.amount).toBe((product?.amount ?? 0) + (service?.amount ?? 0));
         expect(porto.components.reduce((sum, row) => sum + row.amount, 0)).toBe(porto.amount);
@@ -92,24 +106,24 @@ describe("authoritative quote composition", () => {
             asOf: AS_OF,
         });
         expect(porto.components.find((row) => row.id === "einschreiben")?.amount).toBe(0);
-        expect(porto.amount).toBe(95);
+        expect(porto.amount).toBe(catalogAmount());
     });
 
     it("composeQuote sums and fails closed", () => {
         const quote = composeQuote({
             productId: "standardbrief",
-            productAmount: 95,
+            productAmount: 10,
             zoneId: "domestic",
             weightTierId: "W0020",
             serviceIds: ["einschreiben"],
-            lookupServicePrice: () => 265,
+            lookupServicePrice: () => 3,
         });
-        expect(quote.amount).toBe(360);
+        expect(quote.amount).toBe(13);
 
         expect(() =>
             composeQuote({
                 productId: "standardbrief",
-                productAmount: 95,
+                productAmount: 10,
                 zoneId: "domestic",
                 weightTierId: "W0020",
                 serviceIds: ["einschreiben"],

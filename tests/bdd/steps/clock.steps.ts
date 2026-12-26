@@ -16,7 +16,7 @@ Then("the provider date is {string}", (expected: string) => {
     expect(context.providerDate).toBe(expected);
 });
 
-Given("the reference instant is {string}", (instant: string) => {
+Given("the as-of instant is {string}", (instant: string) => {
     context.asOf = new Date(instant);
 });
 

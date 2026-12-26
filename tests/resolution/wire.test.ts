@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { PostalResolutionContext } from "../../src/data/context.js";
@@ -9,6 +11,7 @@ import { resolveWireCode } from "../../src/services/wire-resolution.js";
 import { resolvePortoDataPathForTests, testLoaderOptions } from "../support/porto-data-path.js";
 
 const dataPath = resolvePortoDataPathForTests();
+const close = "2026-12-31";
 
 function resolverFor(provider: string): PortoResolver {
     const loader = new PortoDataLoader(dataPath, { provider, ...testLoaderOptions });
@@ -17,7 +20,44 @@ function resolverFor(provider: string): PortoResolver {
     return new PortoResolver(context, validator, { enabled: false });
 }
 
-describe("wire resolution (porto-data 0.5.0)", () => {
+function live(raw: unknown, on: string): unknown {
+    if (!Array.isArray(raw)) return raw;
+    for (const period of raw as Array<Record<string, unknown>>) {
+        const start = period.effective_from as string | undefined;
+        const end = period.effective_to as string | undefined;
+        if (start && on < start) continue;
+        if (end && on >= end) continue;
+        return period.code;
+    }
+    return null;
+}
+
+function catalogCode(
+    provider: string,
+    wire: string,
+    productId: string,
+    zoneId: string,
+    serviceId?: string,
+): unknown {
+    const graph = JSON.parse(
+        readFileSync(join(dataPath, "providers", provider, "graph.json"), "utf8"),
+    ) as {
+        edges?: {
+            wire?: Record<
+                string,
+                Record<
+                    string,
+                    Record<string, { base?: unknown; services?: Record<string, unknown> }>
+                >
+            >;
+        };
+    };
+    const entry = graph.edges?.wire?.[wire]?.[productId]?.[zoneId] ?? {};
+    const raw = serviceId ? (entry.services?.[serviceId] ?? entry.base) : entry.base;
+    return live(raw, close);
+}
+
+describe("wire resolution", () => {
     it("resolves Deutsche Post internetmarke base code", () => {
         const loader = new PortoDataLoader(dataPath, {
             provider: "deutschepost",
@@ -32,8 +72,9 @@ describe("wire resolution (porto-data 0.5.0)", () => {
                 wire: "internetmarke",
                 productId: "standardbrief",
                 zoneId: "domestic",
+                on: close,
             }),
-        ).toBe(1);
+        ).toBe(catalogCode("deutschepost", "internetmarke", "standardbrief", "domestic"));
     });
 
     it("resolves service override on Deutsche Post", () => {
@@ -41,6 +82,7 @@ describe("wire resolution (porto-data 0.5.0)", () => {
             provider: "deutschepost",
             ...testLoaderOptions,
         });
+        loader.providerDate = close;
         const binding = new ExecutionBinding(loader);
         expect(
             binding.resolveWireCode({
@@ -49,7 +91,15 @@ describe("wire resolution (porto-data 0.5.0)", () => {
                 zoneId: "zone_1_eu",
                 serviceIds: ["einschreiben"],
             }),
-        ).toBe(11016);
+        ).toBe(
+            catalogCode(
+                "deutschepost",
+                "internetmarke",
+                "kompaktbrief",
+                "zone_1_eu",
+                "einschreiben",
+            ),
+        );
     });
 
     it("lists wire ids on PortoResolver; binds codes via ExecutionBinding", () => {
@@ -59,6 +109,7 @@ describe("wire resolution (porto-data 0.5.0)", () => {
             provider: "deutschepost",
             ...testLoaderOptions,
         });
+        loader.providerDate = close;
         const binding = new ExecutionBinding(loader);
         expect(
             binding.resolveWireCode({
@@ -67,7 +118,15 @@ describe("wire resolution (porto-data 0.5.0)", () => {
                 zoneId: "domestic",
                 serviceIds: ["einschreiben"],
             }),
-        ).toBe(1007);
+        ).toBe(
+            catalogCode(
+                "deutschepost",
+                "internetmarke",
+                "standardbrief",
+                "domestic",
+                "einschreiben",
+            ),
+        );
     });
 
     it("loads La Poste strategy id and wire base equals product id", () => {
@@ -96,8 +155,9 @@ describe("wire resolution (porto-data 0.5.0)", () => {
                 wire: "webstamp",
                 productId: "a_post_standardbrief",
                 zoneId: "domestic",
+                on: close,
             }),
-        ).toBe("a_post_standardbrief");
+        ).toBe(catalogCode("swisspost", "webstamp", "a_post_standardbrief", "domestic"));
     });
 
     it("resolves Ukrposhta min strategy string code", () => {
@@ -114,7 +174,8 @@ describe("wire resolution (porto-data 0.5.0)", () => {
                 wire: "ukrposhta_ecom",
                 productId: "lyst_standartnyi",
                 zoneId: "domestic",
+                on: close,
             }),
-        ).toBe("letter");
+        ).toBe(catalogCode("ukrposhta", "ukrposhta_ecom", "lyst_standartnyi", "domestic"));
     });
 });

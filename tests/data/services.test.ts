@@ -1,44 +1,53 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ServicesLoader } from "../../src/data/entities/services.js";
-
-const start = "2026-01-01";
-const next = "2027-01-01";
+import { resolvePortoDataPathForTests } from "../support/porto-data-path.js";
 
 describe("ServicesLoader dates", () => {
-    it("keeps missing service dates empty", () => {
-        const loader = new ServicesLoader("/tmp", new Map());
+    it("reads installed catalog service dates", () => {
+        const dataPath = resolvePortoDataPathForTests();
+        const raw = JSON.parse(
+            readFileSync(join(dataPath, "providers", "deutschepost", "services.json"), "utf8"),
+        ) as {
+            services: Array<{
+                id: string;
+                effective_from?: string;
+                effective_to?: string;
+                product_ids?: string[];
+            }>;
+        };
+        const loader = new ServicesLoader(dataPath, new Map());
         loader.load({});
         expect(loader.getData()).toHaveLength(0);
-        loader.load({
-            services: [{ id: "einschreiben", kind: "registered" }],
-        });
-        expect(loader.getData()).toHaveLength(1);
-        expect(loader.getService("einschreiben")?.effective_from).toBeNull();
-        expect(loader.getService("einschreiben")?.effective_to).toBeNull();
+        loader.load(raw);
+        expect(loader.getData()).toHaveLength(raw.services.length);
+        for (const item of raw.services) {
+            expect(loader.getService(item.id)?.effective_from).toBe(item.effective_from ?? null);
+            expect(loader.getService(item.id)?.effective_to).toBe(item.effective_to ?? null);
+        }
         expect(loader.getService("missing")).toBeNull();
-        expect(loader.getServicesForProduct("standardbrief")).toHaveLength(1);
-        expect(loader.getServicesForZone("domestic")).toHaveLength(1);
-        expect(loader.getAllServices()).toHaveLength(1);
-    });
-
-    it("reads service life dates", () => {
-        const loader = new ServicesLoader("/tmp", new Map());
-        loader.load({
-            services: [
-                {
-                    id: "einschreiben_einwurf",
-                    kind: "registered",
-                    effective_from: start,
-                    effective_to: next,
-                    product_ids: ["standardbrief"],
-                    supported_zones: ["domestic"],
-                },
-            ],
-        });
-        expect(loader.getService("einschreiben_einwurf")?.effective_from).toBe(start);
-        expect(loader.getService("einschreiben_einwurf")?.effective_to).toBe(next);
-        expect(loader.getServicesForProduct("maxibrief")).toHaveLength(0);
-        expect(loader.getServicesForZone("world")).toHaveLength(0);
+        expect(
+            loader
+                .getServicesForProduct("standardbrief")
+                .map((row) => row.id)
+                .sort(),
+        ).toEqual(
+            loader
+                .getAllServices()
+                .filter(
+                    (row) =>
+                        row.product_ids.length === 0 || row.product_ids.includes("standardbrief"),
+                )
+                .map((row) => row.id)
+                .sort(),
+        );
+        expect(loader.getServicesForZone("world").some((row) => row.id === "einschreiben")).toBe(
+            true,
+        );
+        expect(
+            loader.getServicesForZone("world").some((row) => row.id === "einschreiben_einwurf"),
+        ).toBe(false);
     });
 });

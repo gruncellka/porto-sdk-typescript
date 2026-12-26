@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PostalResolutionContext } from "../../src/data/context.js";
 import { PortoDataLoader } from "../../src/data/loader.js";
@@ -6,7 +8,42 @@ import type { PortoError } from "../../src/errors.js";
 import { PortoErrorCode } from "../../src/errors/codes.js";
 import { PortoResolver } from "../../src/services/porto-resolver.js";
 import { estimateForProduct } from "../../src/services/product-options.js";
+import { type Period, pick } from "../../src/services/resolution/period.js";
 import { resolvePortoDataPathForTests, testLoaderOptions } from "../support/porto-data-path.js";
+
+const ON = "2026-12-31";
+
+function serviceAmount(serviceId: string, zone?: string): number {
+    const raw = JSON.parse(
+        readFileSync(
+            join(
+                resolvePortoDataPathForTests(),
+                "providers",
+                "deutschepost",
+                "prices",
+                "services.json",
+            ),
+            "utf8",
+        ),
+    ) as {
+        service_prices: Array<{
+            service_id: string;
+            zone?: string;
+            price: Array<Record<string, unknown>>;
+        }>;
+    };
+    const row = raw.service_prices.find(
+        (item) => item.service_id === serviceId && (item.zone ?? undefined) === zone,
+    );
+    const periods: Period[] = (row?.price ?? []).map((item) => ({
+        amount: Number(item.amount ?? item.price ?? 0),
+        effective_from: (item.effective_from as string | null) ?? null,
+        effective_to: (item.effective_to as string | null) ?? null,
+    }));
+    const chosen = pick(periods, ON);
+    expect(chosen).toBeTruthy();
+    return chosen?.amount ?? 0;
+}
 
 function deutschepostResolver() {
     const dataPath = resolvePortoDataPathForTests();
@@ -34,24 +71,44 @@ describe("ResolutionIndex", () => {
             provider: "deutschepost",
             ...testLoaderOptions,
         });
-        loader.providerDate = "2026-12-31";
+        loader.providerDate = ON;
         expect(loader.getServicePrice("einschreiben")).toBeNull();
-        expect(loader.getServicePrice("einschreiben", "domestic")).toBe(265);
-        expect(loader.getServicePrice("einschreiben", "world")).toBe(370);
-        expect(loader.getServicePrice("einschreiben", "zone_1_eu")).toBe(370);
-        expect(loader.getServicePrice("einschreiben", "zone_2_europe")).toBe(370);
-        expect(loader.getServicePrice("einschreiben_einwurf")).toBe(235);
+        expect(loader.getServicePrice("einschreiben", "domestic")).toBe(
+            serviceAmount("einschreiben", "domestic"),
+        );
+        expect(loader.getServicePrice("einschreiben", "world")).toBe(
+            serviceAmount("einschreiben", "world"),
+        );
+        expect(loader.getServicePrice("einschreiben", "zone_1_eu")).toBe(
+            serviceAmount("einschreiben", "zone_1_eu"),
+        );
+        expect(loader.getServicePrice("einschreiben", "zone_2_europe")).toBe(
+            serviceAmount("einschreiben", "zone_2_europe"),
+        );
+        expect(loader.getServicePrice("einschreiben_einwurf")).toBe(
+            serviceAmount("einschreiben_einwurf"),
+        );
     });
 
     it("PortoResolver reads zoned einschreiben from catalog", () => {
         const resolver = deutschepostResolver();
-        resolver.dataLoader.providerDate = "2026-12-31";
+        resolver.dataLoader.providerDate = ON;
         expect(resolver.getServicePrice("einschreiben")).toBeNull();
-        expect(resolver.getServicePrice("einschreiben", "domestic")).toBe(265);
-        expect(resolver.getServicePrice("einschreiben", "world")).toBe(370);
-        expect(resolver.getServicePrice("einschreiben", "zone_1_eu")).toBe(370);
-        expect(resolver.getServicePrice("einschreiben", "zone_2_europe")).toBe(370);
-        expect(resolver.getServicePrice("einschreiben_einwurf")).toBe(235);
+        expect(resolver.getServicePrice("einschreiben", "domestic")).toBe(
+            serviceAmount("einschreiben", "domestic"),
+        );
+        expect(resolver.getServicePrice("einschreiben", "world")).toBe(
+            serviceAmount("einschreiben", "world"),
+        );
+        expect(resolver.getServicePrice("einschreiben", "zone_1_eu")).toBe(
+            serviceAmount("einschreiben", "zone_1_eu"),
+        );
+        expect(resolver.getServicePrice("einschreiben", "zone_2_europe")).toBe(
+            serviceAmount("einschreiben", "zone_2_europe"),
+        );
+        expect(resolver.getServicePrice("einschreiben_einwurf")).toBe(
+            serviceAmount("einschreiben_einwurf"),
+        );
     });
 });
 
