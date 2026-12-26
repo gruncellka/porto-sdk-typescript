@@ -7,13 +7,6 @@ import { PortoStatus } from "./statuses.js";
 
 export { PortoStatus };
 
-export interface Dimensions {
-    length: number;
-    width: number;
-    height: number;
-    thickness?: number;
-}
-
 export interface Address {
     name: string;
     street?: string;

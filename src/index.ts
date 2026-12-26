@@ -16,7 +16,6 @@ export { CapabilityState } from "./states.js";
 export { PortoError, PortoErrorCode } from "./errors";
 export type {
     Address,
-    Dimensions,
     OccurredKind,
     TrackingEvent,
     TrackingStatus,

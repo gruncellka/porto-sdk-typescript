@@ -11,7 +11,6 @@ describe("EnvelopeResolverService", () => {
             { id: "C4", label: "C4", width: 324, height: 229 },
             { id: "B4", label: "B4", width: 353, height: 250 },
         ]),
-        getAllDimensions: vi.fn(() => []),
         getAllProducts: vi.fn(() => [{ id: "standardbrief", envelope_ids: ["DL", "C6", "C5"] }]),
         getAllWeightTiers: vi.fn(() => [{ id: "W0020", min_weight: 0, max_weight: 20 }]),
         resolutionGraph: {
@@ -26,7 +25,7 @@ describe("EnvelopeResolverService", () => {
         },
     } as any;
     const validation = {
-        validateDimensions: vi.fn().mockResolvedValue({
+        validateFace: vi.fn().mockResolvedValue({
             isValid: true,
             errors: [],
             warnings: [],
@@ -41,13 +40,16 @@ describe("EnvelopeResolverService", () => {
         });
 
         expect(result.format).toBe("C5");
+        expect(result.width).toBe(229);
+        expect(result.height).toBe(162);
         expect(result.resolutionWeight).toBe(20);
     });
 
-    it("uses dimensions flow when format is not provided", async () => {
+    it("uses face width and height when format is not provided", async () => {
         const service = new EnvelopeResolverService(validation, dataLoader);
         const result = await service.identify({
-            dimensions: { length: 120, width: 160, height: 5 },
+            width: 120,
+            height: 160,
             weight: 18,
         });
 
@@ -55,21 +57,25 @@ describe("EnvelopeResolverService", () => {
         expect(result.resolutionWeight).toBe(18);
     });
 
-    it("rejects mixed format and explicit dimensions", () => {
+    it("rejects mixed format and explicit face size", () => {
         const service = new EnvelopeResolverService(validation, dataLoader);
         expect(() =>
-            service.parseEnvelopeDimensions({
+            service.parseEnvelopeFace({
                 format: "DL",
-                dimensions: { length: 110, width: 220, height: 5 },
+                width: 220,
+                height: 110,
                 weight: 20,
             }),
-        ).toThrow("Use either --format OR --length --width --height, not both.");
+        ).toThrow("Use either --format OR --width --height, not both.");
     });
 
     it("loads supported formats from envelope catalog", () => {
         const service = new EnvelopeResolverService(validation, dataLoader);
         const supported = service.listSupportedFormats();
         expect(supported).toContain("B4");
-        expect(service.parseEnvelopeDimensions({ format: "B4", weight: 200 }).height).toBe(5);
+        expect(service.parseEnvelopeFace({ format: "B4", weight: 200 })).toEqual({
+            width: 353,
+            height: 250,
+        });
     });
 });

@@ -38,9 +38,16 @@ describe("authoritative quote composition", () => {
         expect(pricing.amount).toBe(porto.amount);
         expect(pricing.currency).toBe(porto.currency);
 
-        const prepared = await bound._prepare({ porto });
-        expect(prepared.request.value).toBe(porto.amount);
-        expect(prepared.preCalculatedPrice).toBe(porto.amount);
+        const live = await bound.resolve({
+            countryCode: "DE",
+            weight: 20,
+            envelopeId: "DL",
+            services: ["registered"],
+            serviceIds: ["einschreiben"],
+        });
+        const prepared = await bound._prepare({ porto: live });
+        expect(prepared.request.value).toBe(live.amount);
+        expect(prepared.preCalculatedPrice).toBe(live.amount);
     });
 
     it("missing bound-service price fails closed", async () => {

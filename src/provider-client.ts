@@ -135,7 +135,6 @@ export class ProviderClient {
             serviceIds: input.serviceIds,
             deliveryPreference: input.deliveryPreference,
             indemnityTier: input.indemnityTier,
-            dimensions: input.dimensions,
             asOf: input.asOf,
         });
     }

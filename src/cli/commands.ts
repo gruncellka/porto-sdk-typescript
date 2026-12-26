@@ -31,26 +31,20 @@ function boundFrom(client: PortoClient) {
 export async function cmdIdentify(opts: Record<string, unknown>, client: PortoClient) {
     ensureRequiredOptions("identify", opts, [{ key: "weight", flag: "--weight" }]);
     const hasFormat = typeof opts.format === "string" && opts.format.trim().length > 0;
-    const hasDimensions = ["length", "width", "height"].some((dim) => opts[dim] != null);
-    if (!hasFormat && !hasDimensions) {
-        throw new Error("identify requires --format and/or dimensions");
+    const hasFace = opts.width != null || opts.height != null;
+    if (!hasFormat && !hasFace) {
+        throw new Error("identify requires --format or --width and --height");
     }
-    const dimensions = ["length", "width", "height", "thickness"].some((dim) => opts[dim] != null)
-        ? {
-              length: opts.length as number | undefined,
-              width: opts.width as number | undefined,
-              height: opts.height as number | undefined,
-              thickness: opts.thickness as number | undefined,
-          }
-        : undefined;
     const result = await client.envelopes.identify({
         format: hasFormat ? String(opts.format) : undefined,
-        dimensions,
+        width: opts.width as number | undefined,
+        height: opts.height as number | undefined,
         weight: Number(opts.weight),
     });
     output(
         {
-            dimensions: result.dimensions,
+            width: result.width,
+            height: result.height,
             format: result.format,
             resolutionWeight: result.resolutionWeight,
         },

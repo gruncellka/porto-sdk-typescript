@@ -16,7 +16,7 @@ Multi-provider postal SDK: porto-data → resolution → adapters. Provider diff
 5. No provider name literals in `services/` or `services/resolution/` (`tests/architecture/provider_neutrality.test.ts`).
 6. `src/browser.ts` must not pull Node filesystem, env, or CLI into the bundle ([BUGBOT.md](../BUGBOT.md) §5).
 
-Public verbs on `ProviderClient`: `resolve` / `price` / `mark` / `prepare` / `bytes` / `options` / `estimate` / `advise` / `can` / `wallet`. Envelope `identify` stays on `client.envelopes`.
+Public verbs on `ProviderClient`: `resolve` / `price` / `mark` / `options` / `products` / `can` / `wallet`. Envelope `identify` and `match` stay on `client.envelopes`. `asOf` is one instant. Resolve ignores pack thickness.
 
 Do not invent catalog fields in SDK loaders — copy JSON only.
 

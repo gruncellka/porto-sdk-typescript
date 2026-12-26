@@ -3,6 +3,8 @@
  */
 
 import type { PortoDataLoader } from "../../data/loader.js";
+import { JurisdictionsService } from "../jurisdictions.js";
+import { providerDate } from "../resolution/period.js";
 import * as impactMod from "./impact.js";
 import * as legalMod from "./legal.js";
 import * as routingMod from "./routing.js";
@@ -43,8 +45,15 @@ export class RestrictionsService {
     ) {}
 
     check(countryCode: string, regionCode?: string | null): Restrictions {
+        const providerId = this.providerId ?? this.loader.providerId;
+        const provider = this.loader.getProvider(providerId);
+        const zone = new JurisdictionsService(this.loader).timezoneForCountry(
+            provider?.country ?? "",
+        );
+        const on = providerDate(new Date(), zone);
         return forDestination(this.loader, countryCode, regionCode, {
-            providerId: this.providerId ?? this.loader.providerId,
+            providerId,
+            asOf: new Date(`${on}T12:00:00Z`),
         });
     }
 }

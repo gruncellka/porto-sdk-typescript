@@ -32,7 +32,7 @@ export type {
     EnvelopeSheet,
     EnvelopeSize,
 } from "./envelopes/types.js";
-export type { Address, Dimensions } from "./types/index.js";
+export type { Address } from "./types/index.js";
 export { embeddedPortoDataFilesFor } from "./browser/embedded-porto-data.js";
 export type { Envelopes, EnvelopeIdentity } from "./services/envelope-resolver.js";
 export type { ProductOption, ServiceOption } from "./services/product-option-types.js";

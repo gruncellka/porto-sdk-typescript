@@ -122,31 +122,6 @@ describe("dated catalog", () => {
         expect(client.envelopes.match("C5", "grossbrief").kind).toBe("strict_match");
     });
 
-    it("ignores supplied thickness on resolve", async () => {
-        const { bound } = provider();
-        const omitted = await bound.resolve({ countryCode: "DE", weight: 20 });
-        const supplied = await bound.resolve({
-            countryCode: "DE",
-            weight: 20,
-            dimensions: { length: 220, width: 110, height: 110, thickness: 25 },
-        });
-        expect(omitted.product.id).toBe("standardbrief");
-        expect(supplied.product.id).toBe("standardbrief");
-        const swiss = new PortoClient({
-            data: resolvePortoDataPathForTests(),
-            providers: { swisspost: {} },
-        }).provider("swisspost");
-        const swissPorto = await swiss.resolve({
-            countryCode: "CH",
-            weight: 20,
-            productId: "a_post_standardbrief",
-            dimensions: { length: 220, width: 110, height: 25, thickness: 25 },
-            asOf: new Date("2026-06-01T12:00:00Z"),
-        });
-        expect(swissPorto.product.id).toBe("a_post_standardbrief");
-        expect(swissPorto.serviceIds).toEqual([]);
-    });
-
     it("picks dated international wire codes", () => {
         const dataPath = resolvePortoDataPathForTests();
         const loader = new PortoDataLoader(dataPath, {

@@ -5,7 +5,6 @@
 import type { CacheConfig } from "../../config.js";
 import type { ServiceKind } from "../../kinds.js";
 import { secondsToMs } from "../../time.js";
-import type { Dimensions } from "../../types/index.js";
 import type { DeliveryPreference } from "./delivery-resolver.js";
 
 export interface ResolutionCacheKeyInput {
@@ -13,7 +12,6 @@ export interface ResolutionCacheKeyInput {
     weight: number;
     productId?: string;
     envelopeId?: string;
-    dimensions?: Dimensions;
     deliveryPreference?: DeliveryPreference;
     indemnityTier?: string;
     services?: ServiceKind[];
@@ -50,10 +48,7 @@ export class ResolutionCache {
         const envelope = request.envelopeId || "";
         const kinds = sortedCsv(request.services);
         const pins = sortedCsv(request.serviceIds);
-        const dims = request.dimensions
-            ? `${request.dimensions.length}x${request.dimensions.width}x${request.dimensions.height}`
-            : "";
-        return `resolve:${providerId}:${request.countryCode}:${request.weight}:${productId}:${envelope}:${dims}:${preference}:${indemnity}:${kinds}:${pins}`;
+        return `resolve:${providerId}:${request.countryCode}:${request.weight}:${productId}:${envelope}:${preference}:${indemnity}:${kinds}:${pins}`;
     }
 
     get<T>(key: string): T | null {

@@ -72,7 +72,7 @@ describe("0.1.0 public ProviderClient contract", () => {
         it("unsupported kind fails closed", async () => {
             const bound = boundProvider(new PortoClient());
             await expect(
-                bound.resolve({ countryCode: "DE", weight: 20, services: ["thickness"] }),
+                bound.resolve({ countryCode: "DE", weight: 20, services: ["tracking"] }),
             ).rejects.toMatchObject({ code: PortoErrorCode.PORTO_SERVICE_UNSUPPORTED });
         });
 

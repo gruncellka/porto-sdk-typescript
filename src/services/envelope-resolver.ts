@@ -10,9 +10,9 @@ import type {
     EnvelopeMarkFact,
     EnvelopeRect,
     EnvelopeSheet,
+    EnvelopeSize,
 } from "../envelopes/types";
 import { PortoError, PortoErrorCode } from "../errors";
-import type { Dimensions } from "../types/index";
 import { ExecutionBinding } from "./execution-binding";
 import { WeightTierResolver } from "./resolution/weight-tier-resolver";
 import type { LetterValidationService } from "./validation";
@@ -34,12 +34,14 @@ export function formatEnvelopeSheets(envelope: PortoEnvelope): EnvelopeSheet[] {
 
 export interface IdentifyEnvelopeInput {
     format?: string;
-    dimensions?: Partial<Dimensions>;
+    width?: number;
+    height?: number;
     weight: number;
 }
 
 export interface EnvelopeIdentity {
-    dimensions: Dimensions;
+    width: number;
+    height: number;
     format: string | null;
     resolutionWeight: number;
 }
@@ -94,16 +96,12 @@ export class EnvelopeResolverService implements Envelopes {
         );
     }
 
-    parseEnvelopeDimensions(input: IdentifyEnvelopeInput): Dimensions {
+    parseEnvelopeFace(input: IdentifyEnvelopeInput): EnvelopeSize {
         const hasFormat = typeof input.format === "string" && input.format.trim().length > 0;
-        const dimensions = input.dimensions ?? {};
-        const hasAnyDimensions =
-            dimensions.length !== undefined ||
-            dimensions.width !== undefined ||
-            dimensions.height !== undefined;
+        const hasFace = input.width !== undefined || input.height !== undefined;
 
-        if (hasFormat && hasAnyDimensions) {
-            throw new Error("Use either --format OR --length --width --height, not both.");
+        if (hasFormat && hasFace) {
+            throw new Error("Use either --format OR --width --height, not both.");
         }
 
         if (hasFormat) {
@@ -111,38 +109,18 @@ export class EnvelopeResolverService implements Envelopes {
             return this.getEnvelopeFormatMap()[format];
         }
 
-        const length = Number(dimensions.length);
-        const width = Number(dimensions.width);
-        const height = Number(dimensions.height);
-        const thicknessRaw = dimensions.thickness;
-
-        if (!Number.isFinite(length) || !Number.isFinite(width) || !Number.isFinite(height)) {
-            throw new Error(
-                "Provide --format (e.g., C5) or all of --length --width --height in mm.",
-            );
+        const width = Number(input.width);
+        const height = Number(input.height);
+        if (!Number.isFinite(width) || !Number.isFinite(height)) {
+            throw new Error("Provide --format (e.g., C5) or --width and --height in mm.");
         }
-
-        const resolved: Dimensions = { length, width, height };
-        if (thicknessRaw !== undefined) {
-            const thickness = Number(thicknessRaw);
-            if (!Number.isFinite(thickness)) {
-                throw new Error("Invalid --thickness value. Must be a number in mm.");
-            }
-            resolved.thickness = thickness;
-        }
-        return resolved;
+        return { width, height };
     }
 
-    detectEnvelopeFormat(dimensions: Dimensions): string | null {
+    detectEnvelopeFormat(face: EnvelopeSize): string | null {
         for (const [format, spec] of Object.entries(this.getEnvelopeFormatMap())) {
-            const sameOrientation =
-                dimensions.length === spec.length &&
-                dimensions.width === spec.width &&
-                dimensions.height === spec.height;
-            const swappedOrientation =
-                dimensions.length === spec.width &&
-                dimensions.width === spec.length &&
-                dimensions.height === spec.height;
+            const sameOrientation = face.width === spec.width && face.height === spec.height;
+            const swappedOrientation = face.width === spec.height && face.height === spec.width;
             if (sameOrientation || swappedOrientation) {
                 return format as string;
             }
@@ -151,10 +129,10 @@ export class EnvelopeResolverService implements Envelopes {
     }
 
     async identify(input: IdentifyEnvelopeInput): Promise<EnvelopeIdentity> {
-        const dimensions = this.parseEnvelopeDimensions(input);
-        const dimensionValidation = await this.validation.validateDimensions(dimensions);
-        if (!dimensionValidation.isValid) {
-            throw new Error(`Invalid dimensions: ${dimensionValidation.errors.join("; ")}`);
+        const face = this.parseEnvelopeFace(input);
+        const faceValidation = await this.validation.validateFace(face);
+        if (!faceValidation.isValid) {
+            throw new Error(`Invalid envelope face: ${faceValidation.errors.join("; ")}`);
         }
 
         const weightTierId = new WeightTierResolver(this.dataLoader).resolve(input.weight);
@@ -167,9 +145,10 @@ export class EnvelopeResolverService implements Envelopes {
             );
         }
 
-        const format = this.detectEnvelopeFormat(dimensions);
+        const format = this.detectEnvelopeFormat(face);
         return {
-            dimensions,
+            width: face.width,
+            height: face.height,
             format,
             resolutionWeight: input.weight,
         };
@@ -359,47 +338,14 @@ export class EnvelopeResolverService implements Envelopes {
         return row;
     }
 
-    private getEnvelopeFormatMap(): Record<string, Dimensions> {
-        const result: Record<string, Dimensions> = {};
+    private getEnvelopeFormatMap(): Record<string, EnvelopeSize> {
+        const result: Record<string, EnvelopeSize> = {};
         for (const envelope of this.dataLoader.listEnvelopes()) {
-            const shortEdge = Math.min(envelope.width, envelope.height);
-            const longEdge = Math.max(envelope.width, envelope.height);
             result[envelope.id.toUpperCase()] = {
-                length: shortEdge,
-                width: longEdge,
-                height: 5,
+                width: envelope.width,
+                height: envelope.height,
             };
         }
-        if (Object.keys(result).length > 0) {
-            return result;
-        }
-        for (const raw of this.dataLoader.getAllDimensions() as Array<Record<string, unknown>>) {
-            const dimensionId = String(raw?.id ?? "")
-                .trim()
-                .toUpperCase();
-            const normalized = this.normalizeDataDimension(raw);
-            if (!dimensionId || !normalized) continue;
-            result[dimensionId] = normalized;
-        }
         return result;
-    }
-
-    private normalizeDataDimension(raw: Record<string, unknown>): Dimensions | null {
-        const size = raw?.size;
-        if (!size || typeof size !== "object") return null;
-        const sizeRecord = size as Record<string, unknown>;
-        const width = Number(sizeRecord.width);
-        const height = Number(sizeRecord.height);
-        const thickness = Number(sizeRecord.thickness);
-        if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(thickness)) {
-            return null;
-        }
-        const shortEdge = Math.min(width, height);
-        const longEdge = Math.max(width, height);
-        return {
-            length: shortEdge,
-            width: longEdge,
-            height: thickness,
-        };
     }
 }

@@ -25,7 +25,6 @@ import type { MarkType, TrackingMode } from "../execution/index.js";
 import type { FeatureKind, ServiceKind } from "../kinds.js";
 import { type Requirement, merge as mergeRequires, tokens as requireTokens } from "../requires.js";
 import { seconds } from "../time.js";
-import type { Dimensions } from "../types/index.js";
 import { kindsForServices } from "./feature-kinds.js";
 import { JurisdictionsService } from "./jurisdictions.js";
 import { resolveMarkProfileId } from "./mark-resolution.js";
@@ -54,7 +53,6 @@ export interface ResolutionRequest {
     weight: number;
     productId?: string;
     envelopeId?: string;
-    dimensions?: Dimensions;
     deliveryPreference?: DeliveryPreference;
     indemnityTier?: string;
     services?: ServiceKind[];
@@ -505,13 +503,6 @@ export class PortoResolver {
 
     private envelopeIdFromRequest(request: ResolutionRequest): string | undefined {
         if (request.envelopeId) return request.envelopeId.trim();
-        const dims = request.dimensions;
-        if (!dims) return undefined;
-        for (const envelope of this.dataLoader.listEnvelopes()) {
-            const same = dims.length === envelope.width && dims.width === envelope.height;
-            const swapped = dims.length === envelope.height && dims.width === envelope.width;
-            if (same || swapped) return envelope.id;
-        }
         return undefined;
     }
 
