@@ -7,7 +7,7 @@
 - `asOf` on `resolve`, `price`, `options`, `estimate`, and `products` is one instant; the provider zone turns it into the provider date.
 - `products()` lists live catalog rows. `maxWeight` follows live priced graph tiers. `envelopes.match` is public.
 - Resolve ignores pack thickness. `ProductOption.format` and `Porto.format` are gone.
-- Unused `rules.json` loader helpers leave with the Swiss thickness surcharge.
+- Unused `rules.json` loader helpers leave with the Swiss thickness surcharge. Published catalogs that still ship `provider_rules` load without applying them.
 - Heavy `mark_order` skips a catalog product that is not live on the provider date. Dated quote and service-price unit tests pin 2026-12-31.
 
 ### Changed

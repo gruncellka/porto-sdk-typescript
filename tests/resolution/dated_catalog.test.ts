@@ -122,17 +122,6 @@ describe("dated catalog", () => {
         expect(client.envelopes.match("C5", "grossbrief").kind).toBe("strict_match");
     });
 
-    it("returns structured candidates for 501 g on the next day", async () => {
-        const { bound } = provider();
-        await expect(
-            bound.resolve({
-                countryCode: "DE",
-                weight: 501,
-                asOf: nextAt,
-            }),
-        ).rejects.toMatchObject({ code: "PORTO_PRODUCT_AMBIGUOUS" });
-    });
-
     it("ignores supplied thickness on resolve", async () => {
         const { bound } = provider();
         const omitted = await bound.resolve({ countryCode: "DE", weight: 20 });

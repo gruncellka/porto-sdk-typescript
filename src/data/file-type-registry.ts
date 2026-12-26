@@ -23,7 +23,13 @@ export interface FileLoadHandlers {
     loadJurisdictions: (data: EntityData) => void;
 }
 
-const SKIP_FILE_TYPES = new Set(["graph", "execution", "integrations", "integration"]);
+const SKIP_FILE_TYPES = new Set([
+    "graph",
+    "execution",
+    "integrations",
+    "integration",
+    "provider_rules",
+]);
 
 export class FileTypeRegistry {
     constructor(private readonly handlers: FileLoadHandlers) {}
