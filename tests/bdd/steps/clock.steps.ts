@@ -20,8 +20,8 @@ Given("the reference instant is {string}", (instant: string) => {
     context.asOf = new Date(instant);
 });
 
-Given("the process zone is {string}", (zone: string) => {
-    process.env.TZ = zone;
+Given("the system timezone is {string}", (timezone: string) => {
+    process.env.TZ = timezone;
 });
 
 Then("the resolved amount is {int}", (amount: number) => {
