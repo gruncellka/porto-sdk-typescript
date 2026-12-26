@@ -72,7 +72,7 @@ describe("0.1.0 public ProviderClient contract", () => {
         it("unsupported kind fails closed", async () => {
             const bound = boundProvider(new PortoClient());
             await expect(
-                bound.resolve({ countryCode: "DE", weight: 20, services: ["thickness"] }),
+                bound.resolve({ countryCode: "DE", weight: 20, services: ["tracking"] }),
             ).rejects.toMatchObject({ code: PortoErrorCode.PORTO_SERVICE_UNSUPPORTED });
         });
 
@@ -133,6 +133,24 @@ describe("0.1.0 public ProviderClient contract", () => {
             expect(domestic.amount).toBeGreaterThan(0);
             expect(eu.amount).toBeGreaterThan(domestic.amount);
             expect(world.amount).toBeGreaterThan(domestic.amount);
+        });
+    });
+
+    describe("catalog reads", () => {
+        it("products lists live rows", () => {
+            const client = new PortoClient();
+            const ids = new Set(
+                boundProvider(client)
+                    .products({ countryCode: "DE" })
+                    .map((row) => row.id),
+            );
+            expect(ids.has("standardbrief")).toBe(true);
+            expect(ids.has("grossbrief")).toBe(true);
+        });
+
+        it("envelope match is public", () => {
+            const match = new PortoClient().envelopes.match("C5", "grossbrief");
+            expect(match.kind).toBe("strict_match");
         });
     });
 });

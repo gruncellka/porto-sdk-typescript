@@ -35,31 +35,35 @@ export class PortoCatalog {
         return this.loader.getProduct(productId);
     }
 
-    getProductConstraints(productId: string): Record<string, unknown> {
+    getProductConstraints(productId: string, zoneId?: string): Record<string, unknown> {
         const product = this.loader.getProduct(productId);
         if (!product) {
             raiseDataNotFound(`Product not found: ${productId}`, { entityId: productId });
         }
-        const tier = product.weight_tier
-            ? this.loader.getWeightTier(product.weight_tier)
-            : undefined;
-        let maxWeight = tier?.max_weight ?? null;
-        if (maxWeight == null) {
-            const link = this.loader.resolutionGraph.links?.[product.id];
-            const tierIds = link?.weight_tiers ?? [];
-            let max = 0;
-            for (const tierId of tierIds) {
-                const wt = this.loader.getWeightTier(tierId);
-                if (wt?.max_weight != null && wt.max_weight > max) max = wt.max_weight;
-            }
-            maxWeight = max > 0 ? max : null;
-        }
+        const maxWeight = this.liveMaxWeight(product, zoneId);
         return {
             product_id: product.id,
             allowed_envelope_ids: [...product.envelope_ids],
             min_weight: 0,
             max_weight: maxWeight,
         };
+    }
+
+    private liveMaxWeight(product: PortoProduct, zoneId?: string): number | null {
+        const link = this.loader.resolutionGraph.links?.[product.id];
+        const tierIds = link?.weight_tiers ?? [];
+        const zones = zoneId ? [zoneId] : product.zones;
+        let max = 0;
+        for (const zone of zones) {
+            for (const tierId of tierIds) {
+                if (this.getPriceByProductZoneWeightTier(product.id, zone, tierId) == null) {
+                    continue;
+                }
+                const wt = this.loader.getWeightTier(tierId);
+                if (wt?.max_weight != null && wt.max_weight > max) max = wt.max_weight;
+            }
+        }
+        return max > 0 ? max : null;
     }
 
     getGraph(): Record<string, unknown> {

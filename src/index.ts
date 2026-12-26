@@ -16,7 +16,6 @@ export { CapabilityState } from "./states.js";
 export { PortoError, PortoErrorCode } from "./errors";
 export type {
     Address,
-    Dimensions,
     OccurredKind,
     TrackingEvent,
     TrackingStatus,
@@ -31,6 +30,8 @@ export type {
     MarkOutputMime,
 } from "./execution/index";
 export type {
+    ListProductOptionsInput,
+    ListProductsInput,
     ProductOption,
     ServiceOption,
     Advice,

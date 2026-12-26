@@ -9,24 +9,6 @@
 
 import { z } from "zod";
 
-/**
- * Dimensions schema — provider-specific limits live in porto-data.
- */
-export const DimensionsSchema = z
-    .object({
-        length: z.number().int().min(1).max(2000).describe("Length in mm"),
-        width: z.number().int().min(1).max(2000).describe("Width in mm"),
-        height: z.number().int().min(0).max(2000).describe("Height in mm"),
-        thickness: z
-            .number()
-            .int()
-            .min(0)
-            .max(2000)
-            .optional()
-            .describe("Thickness in mm (optional)"),
-    })
-    .strict();
-
 const optionalTrimmed = (max: number) =>
     z
         .string()
@@ -57,5 +39,4 @@ export const AddressSchema = z
     .strict();
 
 /** Inferred runtime types — prefer types/ interfaces for public barrel exports. */
-export type DimensionsInferred = z.infer<typeof DimensionsSchema>;
 export type AddressInferred = z.infer<typeof AddressSchema>;

@@ -29,6 +29,7 @@ export class ExecutionBinding {
             productId: input.productId,
             zoneId: input.zoneId,
             serviceIds: input.serviceIds,
+            on: this.loader.priceDate(),
         });
     }
 

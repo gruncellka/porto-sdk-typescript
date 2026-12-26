@@ -10,9 +10,10 @@
  */
 
 import type { DomainIds } from "../data/validator";
+import type { EnvelopeSize } from "../envelopes/types";
 import { PortoError, PortoErrorCode } from "../errors";
-import { AddressSchema, DimensionsSchema } from "../schemas/index";
-import type { Address, Dimensions, ValidationResult } from "../types/index";
+import { AddressSchema } from "../schemas/index";
+import type { Address, ValidationResult } from "../types/index";
 import type { AddressResolver } from "./address.js";
 import type { PortoResolver } from "./porto-resolver.js";
 
@@ -41,27 +42,17 @@ export class LetterValidationService {
         return this.addressService.validate(address);
     }
 
-    async validateDimensions(dimensions: Dimensions): Promise<ValidationResult> {
+    async validateFace(face: EnvelopeSize): Promise<ValidationResult> {
         const errors: string[] = [];
         const warnings: string[] = [];
 
-        const dimResult = DimensionsSchema.safeParse(dimensions);
-        if (!dimResult.success) {
-            errors.push(
-                ...dimResult.error.issues.map((issue) => {
-                    const path = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
-                    return `${path}${issue.message}`;
-                }),
-            );
-            return { isValid: false, errors, warnings };
+        if (face.width < 1 || face.height < 1) {
+            errors.push("Width and height must be positive");
         }
 
-        if (dimensions.length < 1 || dimensions.width < 1) {
-            errors.push("Length and width must be positive");
-        }
-
-        if (dimensions.width > 0) {
-            const aspectRatio = dimensions.length / dimensions.width;
+        if (face.width > 0 && face.height > 0) {
+            const aspectRatio =
+                Math.max(face.width, face.height) / Math.min(face.width, face.height);
             if (aspectRatio < 1.0 || aspectRatio > 2.0) {
                 warnings.push(
                     `Unusual aspect ratio (${aspectRatio.toFixed(2)}); ` +
@@ -73,7 +64,7 @@ export class LetterValidationService {
         return { isValid: errors.length === 0, errors, warnings };
     }
 
-    identifyCandidateProducts(dimensions: Dimensions, weight: number): string[] {
+    identifyCandidateProducts(face: EnvelopeSize, weight: number): string[] {
         const maxWeight = this.maxWeight();
         if (weight > maxWeight) {
             throw new PortoError(
@@ -83,12 +74,7 @@ export class LetterValidationService {
                 { weight, max_weight: maxWeight },
             );
         }
-        const dimensionProducts = this.findProductsByDimensions(
-            dimensions.length,
-            dimensions.width,
-            dimensions.height,
-            dimensions.thickness ?? undefined,
-        );
+        const dimensionProducts = this.findProductsByDimensions(face.width, face.height);
         const weightProducts = this.findProductsByWeight(weight);
         const dimIds = new Set(dimensionProducts.map((product) => product.id));
         if (dimIds.size > 0) {
@@ -98,12 +84,7 @@ export class LetterValidationService {
         return weightProducts.map((product) => product.id);
     }
 
-    private findProductsByDimensions(
-        length: number,
-        width: number,
-        height: number,
-        thickness?: number,
-    ) {
+    private findProductsByDimensions(length: number, width: number) {
         const matching: ReturnType<PortoResolver["listProducts"]> = [];
         const products = this.resolver.listProducts();
         const dimensions = this.resolver.listDimensions();
@@ -111,13 +92,7 @@ export class LetterValidationService {
             const size = (dim.size ?? {}) as Record<string, number>;
             const dimLength = size.width ?? 0;
             const dimWidth = size.height ?? 0;
-            const dimThick = size.thickness ?? 0;
-            if (
-                length <= dimLength &&
-                width <= dimWidth &&
-                height <= dimThick &&
-                (thickness === undefined || thickness <= dimThick)
-            ) {
+            if (length <= dimLength && width <= dimWidth) {
                 const dimId = dim.id as string | undefined;
                 for (const product of products) {
                     if (

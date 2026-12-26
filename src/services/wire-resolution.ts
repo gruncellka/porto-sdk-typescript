@@ -7,7 +7,13 @@ export function resolveWireCode(input: {
         string,
         Record<
             string,
-            Record<string, { base?: WireCode | null; services?: Record<string, WireCode> }>
+            Record<
+                string,
+                {
+                    base?: WireCode | null | Array<Record<string, unknown>>;
+                    services?: Record<string, WireCode | Array<Record<string, unknown>>>;
+                }
+            >
         >
     >;
     strategy?: string | null;
@@ -15,8 +21,9 @@ export function resolveWireCode(input: {
     productId: string;
     zoneId: string;
     serviceIds?: string[] | null;
+    on?: string | null;
 }): WireCode {
-    const { wireEdges, strategy, wire, productId, zoneId, serviceIds } = input;
+    const { wireEdges, strategy, wire, productId, zoneId, serviceIds, on } = input;
 
     const wireEntry = wireEdges[wire];
     if (!wireEntry) {
@@ -55,7 +62,7 @@ export function resolveWireCode(input: {
     if (strategy === "service" && serviceIds?.length) {
         const serviceMap = zoneEntry.services ?? {};
         for (const serviceId of serviceIds) {
-            const candidate = serviceMap[serviceId];
+            const candidate = wireOn(serviceMap[serviceId], on);
             if (candidate != null) {
                 wireCode = candidate;
             }
@@ -63,7 +70,7 @@ export function resolveWireCode(input: {
     }
 
     if (wireCode == null) {
-        wireCode = zoneEntry.base ?? null;
+        wireCode = wireOn(zoneEntry.base, on);
     }
 
     if (wireCode == null) {
@@ -83,4 +90,22 @@ export function resolveWireCode(input: {
     }
 
     return wireCode;
+}
+
+function wireOn(raw: unknown, on?: string | null): WireCode | null {
+    if (raw == null) return null;
+    if (!Array.isArray(raw)) return raw as WireCode;
+    for (const period of raw) {
+        if (!period || typeof period !== "object") continue;
+        const row = period as Record<string, unknown>;
+        const start = (row.effective_from as string | null) ?? null;
+        const end = (row.effective_to as string | null) ?? null;
+        if (on) {
+            if (start && on < start) continue;
+            if (end && on >= end) continue;
+        }
+        const code = row.code;
+        if (typeof code === "number" || typeof code === "string") return code;
+    }
+    return null;
 }

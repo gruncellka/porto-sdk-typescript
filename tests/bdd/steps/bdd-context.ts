@@ -12,6 +12,19 @@ export interface BddContext {
     destinationCountry?: string;
     destinationRegion?: string;
     letterWeight?: number;
+    asOf?: Date;
+    catalogProducts?: ProductOption[];
+    match?: { kind: string; envelopeId?: string };
+    providerDate?: string;
+    serviceFrom?: string;
+    serviceTo?: string;
+    servicePrices?: Array<{
+        amount: number;
+        effective_from: string | null;
+        effective_to: string | null;
+    }>;
+    serviceOpen?: boolean;
+    serviceAmount?: number;
     candidateProductIds?: string[];
     deliveryPreference?: "fastest" | "cheapest" | "economy";
     productId?: string;

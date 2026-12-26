@@ -33,15 +33,21 @@ async function samplePorto() {
             countryCode: home,
             weight: 20,
             productId: context.productId,
+            asOf: context.asOf,
         });
     } catch (error) {
         if (!(error instanceof PortoError)) throw error;
-        const options = client.options({ countryCode: home, weight: 20 });
+        const options = client.options({
+            countryCode: home,
+            weight: 20,
+            asOf: context.asOf,
+        });
         expect(options.length).toBeGreaterThan(0);
         return client.resolve({
             countryCode: home,
             weight: 20,
             productId: options[0].id,
+            asOf: context.asOf,
         });
     }
 }

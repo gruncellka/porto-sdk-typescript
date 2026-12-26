@@ -15,4 +15,5 @@ export interface EstimateForProductInput {
     productId: string;
     countryCode: string;
     weight: number;
+    asOf?: Date;
 }

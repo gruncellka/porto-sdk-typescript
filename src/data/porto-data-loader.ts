@@ -108,7 +108,6 @@ export class ValidatedPortoDataLoader {
                 name: p.name,
                 envelope_ids: envelopeIds,
                 zones,
-                weight_tier: p.weight_tier,
                 effective_from: p.effective_from ?? null,
                 effective_to: p.effective_to ?? null,
                 provider_mappings: p.provider_mappings,

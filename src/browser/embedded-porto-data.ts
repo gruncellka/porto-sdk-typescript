@@ -41,7 +41,6 @@ import spMarks from "@gruncellka/porto-data/porto_data/providers/swisspost/marks
 import spPrices from "@gruncellka/porto-data/porto_data/providers/swisspost/prices/products.json";
 import spPriceServices from "@gruncellka/porto-data/porto_data/providers/swisspost/prices/services.json";
 import spProducts from "@gruncellka/porto-data/porto_data/providers/swisspost/products.json";
-import spRules from "@gruncellka/porto-data/porto_data/providers/swisspost/rules.json";
 import spServices from "@gruncellka/porto-data/porto_data/providers/swisspost/services.json";
 import spWeights from "@gruncellka/porto-data/porto_data/providers/swisspost/weights.json";
 import spZones from "@gruncellka/porto-data/porto_data/providers/swisspost/zones.json";
@@ -101,7 +100,6 @@ const PROVIDER_SLICES: Record<string, ProviderSlice> = {
         "providers/swisspost/marks.json": spMarks as Record<string, unknown>,
         "providers/swisspost/features.json": spFeatures as Record<string, unknown>,
         "providers/swisspost/services.json": spServices as Record<string, unknown>,
-        "providers/swisspost/rules.json": spRules as Record<string, unknown>,
     },
     ukrposhta: {
         "providers/ukrposhta/graph.json": uaGraph as Record<string, unknown>,

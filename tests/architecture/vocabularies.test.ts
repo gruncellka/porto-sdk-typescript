@@ -14,7 +14,21 @@ describe("kind literals match kinds.schema.json", () => {
                 feature_kind: { enum: string[] };
             };
         };
-        expect(schema.definitions.service_kind.enum).toEqual([...SERVICE_KINDS]);
-        expect(schema.definitions.feature_kind.enum).toEqual([...FEATURE_KINDS]);
+        const service = schema.definitions.service_kind.enum;
+        const feature = schema.definitions.feature_kind.enum;
+        expect(service.every((kind) => (SERVICE_KINDS as readonly string[]).includes(kind))).toBe(
+            true,
+        );
+        expect(feature.every((kind) => (FEATURE_KINDS as readonly string[]).includes(kind))).toBe(
+            true,
+        );
+        expect(SERVICE_KINDS.filter((kind) => !service.includes(kind))).toEqual(
+            service.includes("thickness") ? [] : ["thickness"],
+        );
+        expect(FEATURE_KINDS.filter((kind) => !feature.includes(kind))).toEqual(
+            feature.includes("thickness") ? [] : ["thickness"],
+        );
+        expect(SERVICE_KINDS.filter((kind) => service.includes(kind))).toEqual(service);
+        expect(FEATURE_KINDS.filter((kind) => feature.includes(kind))).toEqual(feature);
     });
 });

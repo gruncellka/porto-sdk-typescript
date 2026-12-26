@@ -11,6 +11,7 @@ import type { PortoDataLoader } from "../../data/loader.js";
 import { PortoError, PortoErrorCode } from "../../errors.js";
 import { raiseDataNotFound } from "../../errors/domains/data.js";
 import { type ServiceKind, isServiceKind, parseServiceKind } from "../../kinds.js";
+import { contains } from "./period.js";
 
 const REGISTERED_FEATURE_KINDS = new Set(["recipient_signature", "acceptance_proof"]);
 
@@ -237,7 +238,10 @@ export class ServiceResolver {
         const services = this.loader.getServicesForProduct(productId);
         const zoneServices = this.loader.getServicesForZone(zoneId);
         const zoneIds = new Set(zoneServices.map((zs) => zs.id));
-        const available = services.filter((s) => zoneIds.has(s.id));
+        const on = this.loader.providerDate;
+        const available = services.filter(
+            (s) => zoneIds.has(s.id) && contains(on, s.effective_from, s.effective_to),
+        );
         return { isValid: true, data: { services: available } };
     }
 }

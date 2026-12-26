@@ -35,10 +35,16 @@ export interface ProductOption {
     services: ServiceOption[];
 }
 
+export interface ListProductsInput {
+    countryCode?: string;
+    asOf?: Date;
+}
+
 export interface ListProductOptionsInput {
     countryCode: string;
     weight: number;
     envelopeId?: string | null;
+    asOf?: Date;
 }
 
 export type AdviceAction = "KEEP" | "AUTO_UPGRADE";

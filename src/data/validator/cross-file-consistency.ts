@@ -33,11 +33,6 @@ export function validateCrossFileConsistency(registries: PortoDataRegistries): v
     }
 
     for (const product of registries.products) {
-        if (product.weight_tier != null && !weightTierIds.has(product.weight_tier)) {
-            dataError(
-                `Product '${product.id}' references unknown weight tier '${product.weight_tier}'.`,
-            );
-        }
         for (const zoneId of product.zones ?? []) {
             if (!zoneIds.has(zoneId)) {
                 dataError(`Product '${product.id}' references unknown zone '${zoneId}'.`);

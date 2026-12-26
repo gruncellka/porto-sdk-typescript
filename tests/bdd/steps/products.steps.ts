@@ -17,6 +17,7 @@ When("I list product options", () => {
         countryCode: context.destinationCountry || "DE",
         weight: context.letterWeight || 20,
         envelopeId: context.envelopeId,
+        asOf: context.asOf,
     });
 });
 
@@ -91,4 +92,28 @@ When(
 
 Then("I should get a non-empty list of product options", () => {
     expect((context.productOptions ?? []).length).toBeGreaterThan(0);
+});
+
+When("I list catalog products for country {string}", (countryCode: string) => {
+    const client = context.client!;
+    context.catalogProducts = boundProvider(client, context.providerId).products({
+        countryCode,
+        asOf: context.asOf,
+    });
+});
+
+function catalogById(productId: string) {
+    return (context.catalogProducts ?? []).find((row) => row.id === productId);
+}
+
+Then("catalog products should include {string}", (productId: string) => {
+    expect(catalogById(productId)).toBeDefined();
+});
+
+Then("catalog products should not include {string}", (productId: string) => {
+    expect(catalogById(productId)).toBeUndefined();
+});
+
+When("I match envelope {string} to product {string}", (envelopeId: string, productId: string) => {
+    context.match = context.client!.envelopes.match(envelopeId, productId);
 });

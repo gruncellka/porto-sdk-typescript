@@ -74,11 +74,11 @@ describe("service kind vs catalog id bind", () => {
             boundProvider(client).resolve({
                 countryCode: "DE",
                 weight: 20,
-                services: ["thickness"],
+                services: ["tracking"],
             }),
         ).rejects.toMatchObject({
             code: PortoErrorCode.PORTO_SERVICE_UNSUPPORTED,
-            details: expect.objectContaining({ kind: "thickness" }),
+            details: expect.objectContaining({ kind: "tracking" }),
         });
     });
 

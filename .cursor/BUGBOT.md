@@ -43,7 +43,14 @@ Execution wiring reads product/checkout codes from `execution.json` instead of `
 - Bug: `Browser entry imports Node-only surface`
 - Label: `architecture`
 
-### 6) Tracking time semantics are changed
+### 6) Published catalog compatibility
+
+SDK unit and BDD tests follow the installed published porto-data / porto-features packages. Unpublished 2027 facts belong in porto-features plus Lab overlay. Skip unused published `provider_rules`. Do not revive a rules loader or public `Dimensions`.
+
+- Bug: `SDK tests assume unpublished catalog facts`
+- Labels: `compatibility`, `quality`
+
+### 7) Tracking time semantics are changed
 
 Tracking code infers a timezone, replaces missing carrier time with poll time, or parses zoneless local time through `Date`.
 
@@ -53,14 +60,14 @@ Tracking code infers a timezone, replaces missing carrier time with poll time, o
 
 ## Non-blocking
 
-### 7) Mark geometry hardcoded
+### 8) Mark geometry hardcoded
 
 Mark fetch hardcodes mm/px instead of `marks.calibrations[]` from embedded porto-data.
 
 - Bug: `Mark geometry hardcoded instead of catalog calibrations`
 - Label: `maintainability`
 
-### 8) Untracked TODO/FIXME
+### 9) Untracked TODO/FIXME
 
 TODO/FIXME without issue reference (`#123`).
 

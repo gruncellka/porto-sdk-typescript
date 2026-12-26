@@ -28,7 +28,6 @@ export interface PortoProduct {
     name: string;
     envelope_ids: string[];
     zones: string[];
-    weight_tier?: string;
     effective_from: string | null;
     effective_to: string | null;
     provider_mappings?: Record<string, Record<string, unknown>>;
@@ -91,7 +90,6 @@ export class ProductsLoader extends BaseEntityLoader {
                 name: p.name,
                 envelope_ids: envelopeIds,
                 zones,
-                weight_tier: p.weight_tier,
                 effective_from: p.effective_from ?? null,
                 effective_to: p.effective_to ?? null,
                 provider_mappings: p.provider_mappings,

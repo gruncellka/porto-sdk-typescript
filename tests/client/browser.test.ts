@@ -60,5 +60,7 @@ describe("browser PortoClient", () => {
     it("binds catalog ids without a providers row", () => {
         const client = new PortoClient();
         expect(client.provider("deutschepost").providerId).toBe("deutschepost");
+        expect(client.provider("swisspost").providerId).toBe("swisspost");
+        expect(client.provider("swisspost").providerId).toBe("swisspost");
     });
 });

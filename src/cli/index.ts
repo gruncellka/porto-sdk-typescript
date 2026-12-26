@@ -66,13 +66,11 @@ export async function main(): Promise<void> {
     addOutputFlags(
         prog
             .command("identify")
-            .description("Identify envelope and candidate products from format/dimensions + weight")
+            .description("Identify envelope from format or face width/height + weight")
             .option("--weight <grams>", "Weight in grams", (v) => Number.parseInt(v, 10))
             .option("--format <format>", "Envelope format")
-            .option("--length <mm>", "Length in mm", (v) => Number.parseFloat(v))
             .option("--width <mm>", "Width in mm", (v) => Number.parseFloat(v))
             .option("--height <mm>", "Height in mm", (v) => Number.parseFloat(v))
-            .option("--thickness <mm>", "Thickness in mm", (v) => Number.parseFloat(v))
             .option("--provider <id>", "Provider id"),
     ).action(async function (this: Command) {
         await withClient(this, "identify", cmdIdentify);

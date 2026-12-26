@@ -146,6 +146,7 @@ describe("mark requires gates", () => {
                 throw new Error("mark must not re-resolve");
             }),
             getServicePrice: vi.fn(() => null),
+            using: (_asOf: unknown, body: () => unknown) => body(),
         };
         execution.setResolver(boom as unknown as PortoResolver);
         await execution.mark({ porto });

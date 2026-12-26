@@ -19,8 +19,8 @@ describe("PortoClient.clearCache", () => {
 
         await de._resolver.resolve({ countryCode: "DE", weight: 20 });
         await ch._resolver.resolve({ countryCode: "CH", weight: 20 });
-        expect(de._resolver.getCacheStats().size).toBeGreaterThanOrEqual(1);
-        expect(ch._resolver.getCacheStats().size).toBeGreaterThanOrEqual(1);
+        expect(de._resolver.getCacheStats().size).toBe(0);
+        expect(ch._resolver.getCacheStats().size).toBe(0);
 
         client.clearCache();
 

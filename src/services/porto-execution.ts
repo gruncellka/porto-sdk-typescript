@@ -28,6 +28,7 @@ import { RECIPIENT, SENDER } from "../requires.js";
 import type { Address, MarkRequest, ValidationResult } from "../types/index.js";
 import { ExecutionBinding } from "./execution-binding.js";
 import type { PortoResolver } from "./porto-resolver.js";
+import { composeQuote } from "./resolution/quote.js";
 import type { LetterValidationService } from "./validation.js";
 import { selectWire } from "./wire-selection.js";
 
@@ -85,6 +86,34 @@ export class PortoExecution {
         this._validation = validation;
     }
 
+    private purchaseAmount(porto: PortoMarkRequest["porto"]): number {
+        if (!this._resolver) return porto.amount;
+        return this._resolver.using(undefined, () => {
+            const pricing = this.dataLoader.getPriceByProductZoneWeightTier(
+                porto.product.id,
+                porto.zone.id,
+                porto.weightTier.id,
+            );
+            if (!pricing) {
+                throw new PortoError(
+                    "No current price for this mark",
+                    PortoErrorCode.PORTO_PRICE_NOT_FOUND,
+                    422,
+                );
+            }
+            const quote = composeQuote({
+                productId: porto.product.id,
+                productAmount: pricing.price,
+                zoneId: porto.zone.id,
+                weightTierId: porto.weightTier.id,
+                serviceIds: [...porto.serviceIds],
+                lookupServicePrice: (serviceId, zoneId) =>
+                    this.dataLoader.getServicePrice(serviceId, zoneId),
+            });
+            return quote.amount;
+        });
+    }
+
     private async role(
         address: Address | undefined,
         opts: {
@@ -134,6 +163,7 @@ export class PortoExecution {
             role: "recipient",
         });
         const serviceIds = [...porto.serviceIds];
+        const totalMinor = this.purchaseAmount(porto);
         const binding = this._binding.bind({
             wire: this._api.wireId,
             productId: porto.product.id,
@@ -147,7 +177,6 @@ export class PortoExecution {
         const allowed = profile?.mime_types?.length
             ? [...profile.mime_types]
             : ["image/png", "application/pdf"];
-        const totalMinor = porto.amount;
         const adapterRequest: MarkRequest = {
             destination: recipient,
             origin: sender,
