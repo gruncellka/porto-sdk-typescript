@@ -38,7 +38,7 @@ describe("assertCatalogSchemaSupported", () => {
 
     it("rejects older package version", () => {
         try {
-            assertCatalogSchemaSupported({ project: { version: "0.0.1" } });
+            assertCatalogSchemaSupported({ project: { version: "0.7.0" } });
             expect.unreachable("expected ConfigurationError");
         } catch (err) {
             expect(err).toBeInstanceOf(ConfigurationError);
